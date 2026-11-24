@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FNAS — Five Nights at Scony's</title>
+<style>
+html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:flex;flex-direction:column;align-items:center}
+#c{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;cursor:crosshair;touch-action:none}
+#mob{display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));width:100%;box-sizing:border-box;position:fixed;bottom:0;left:0;background:#08080c}
+#mob button{font:bold 13px monospace;color:#e8e8ee;background:#22222c;border:2px solid #555;border-radius:0;padding:8px 2px;min-width:54px;flex:1 0 13%;touch-action:none;-webkit-tap-highlight-color:transparent}
+#mob button:active{background:#44445a;border-color:#e8c050}
+#mob button[data-id=flash]{background:#3a3418;border-color:#a89040}
+#mob button[data-id=hand]{background:#182a3a;border-color:#4a8ac0}
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="240"></canvas>
+<div id="mob"></div>
+<script>
+"use strict";
+const FONTDATA={" ":[3,0,0,0,0,0,0,0,0,0,0,0],"!":[4,0,0,2,2,2,2,2,0,2,0,0],"\"":[5,0,0,10,10,0,0,0,0,0,0,0],"#":[8,0,0,40,40,126,40,126,20,20,0,0],"$":[6,0,0,4,30,5,7,28,20,15,4,0],"%":[9,0,0,39,37,21,255,168,164,228,0,0],"&":[8,0,0,24,36,4,76,82,50,108,0,0],"'":[3,0,0,2,2,0,0,0,0,0,0,0],"(":[4,0,4,2,2,2,2,2,2,4,0,0],")":[4,0,2,2,4,4,4,4,2,2,0,0],"*":[6,0,0,21,14,14,21,0,0,0,0,0],"+":[8,0,0,0,0,8,8,62,8,8,0,0],",":[3,0,0,0,0,0,0,0,0,2,2,0],"-":[4,0,0,0,0,0,0,6,0,0,0,0],".":[3,0,0,0,0,0,0,0,0,2,0,0],"/":[4,0,0,4,4,2,2,2,1,1,0,0],"0":[6,0,0,12,18,18,18,18,18,12,0,0],"1":[6,0,0,12,8,8,8,8,8,28,0,0],"2":[6,0,0,12,18,16,8,4,2,30,0,0],"3":[6,0,0,12,18,16,12,16,16,14,0,0],"4":[7,0,0,16,24,20,20,18,62,16,0,0],"5":[6,0,0,30,2,2,14,16,16,14,0,0],"6":[6,0,0,28,6,2,14,18,18,12,0,0],"7":[6,0,0,30,16,8,8,8,4,4,0,0],"8":[6,0,0,12,18,18,12,18,18,12,0,0],"9":[6,0,0,12,18,18,30,16,24,14,0,0],":":[3,0,0,0,0,2,0,0,0,2,0,0],";":[3,0,0,0,0,2,0,0,0,2,2,0],"<":[8,0,0,0,0,64,56,6,56,64,0,0],"=":[8,0,0,0,0,0,126,0,126,0,0,0],">":[8,0,0,0,0,2,28,96,28,2,0,0],"?":[6,0,0,30,16,8,4,4,0,4,0,0],"@":[10,0,0,120,132,370,330,330,242,68,56,0],"A":[7,0,0,12,12,18,18,30,33,33,0,0],"B":[7,0,0,30,34,34,30,34,34,30,0,0],"C":[7,0,0,28,38,2,2,2,6,60,0,0],"D":[7,0,0,30,50,34,34,34,50,30,0,0],"E":[6,0,0,30,2,2,30,2,2,30,0,0],"F":[6,0,0,30,2,2,30,2,2,2,0,0],"G":[7,0,0,28,38,2,50,34,38,28,0,0],"H":[7,0,0,34,34,34,62,34,34,34,0,0],"I":[3,0,0,2,2,2,2,2,2,2,0,0],"J":[3,0,0,2,2,2,2,2,2,2,2,1],"K":[7,0,0,34,18,10,6,10,18,34,0,0],"L":[6,0,0,2,2,2,2,2,2,30,0,0],"M":[8,0,0,66,102,102,90,90,66,66,0,0],"N":[7,0,0,34,38,38,42,50,50,34,0,0],"O":[7,0,0,28,54,34,34,34,54,28,0,0],"P":[6,0,0,14,18,18,14,2,2,2,0,0],"Q":[7,0,0,28,54,34,34,34,54,28,16,0],"R":[7,0,0,30,18,18,14,10,18,34,0,0],"S":[7,0,0,28,34,2,28,32,34,28,0,0],"T":[6,0,0,31,4,4,4,4,4,4,0,0],"U":[7,0,0,34,34,34,34,34,34,28,0,0],"V":[7,0,0,33,33,18,18,18,12,12,0,0],"W":[9,0,0,36,36,21,21,27,10,10,0,0],"X":[7,0,0,51,18,12,12,12,18,49,0,0],"Y":[6,0,0,17,10,10,4,4,4,4,0,0],"Z":[6,0,0,31,16,8,4,2,1,31,0,0],"[":[4,0,0,6,2,2,2,2,2,2,6,0],"\\":[4,0,0,1,1,2,2,2,4,4,0,0],"]":[4,0,0,6,4,4,4,4,4,4,6,0],"^":[8,0,0,24,36,0,0,0,0,0,0,0],"_":[6,0,0,0,0,0,0,0,0,0,0,31],"`":[4,0,2,4,0,0,0,0,0,0,0,0],"a":[6,0,0,0,0,28,16,30,18,30,0,0],"b":[6,0,2,2,2,14,18,18,18,14,0,0],"c":[6,0,0,0,0,28,2,2,2,28,0,0],"d":[6,0,16,16,16,28,18,18,18,28,0,0],"e":[6,0,0,0,0,12,18,30,2,28,0,0],"f":[5,0,14,2,2,7,2,2,2,2,0,0],"g":[6,0,0,0,0,28,18,18,18,28,16,12],"h":[6,0,2,2,2,30,18,18,18,18,0,0],"i":[3,0,0,2,0,2,2,2,2,2,0,0],"j":[3,0,0,2,0,2,2,2,2,2,2,3],"k":[6,0,2,2,2,18,10,6,10,18,0,0],"l":[3,0,2,2,2,2,2,2,2,2,0,0],"m":[9,0,0,0,0,254,146,146,146,146,0,0],"n":[6,0,0,0,0,30,18,18,18,18,0,0],"o":[6,0,0,0,0,12,18,18,18,12,0,0],"p":[6,0,0,0,0,14,18,18,18,14,2,2],"q":[6,0,0,0,0,28,18,18,18,28,16,16],"r":[5,0,0,0,0,14,2,2,2,2,0,0],"s":[5,0,0,0,0,14,2,12,8,14,0,0],"t":[5,0,0,0,2,15,2,2,2,14,0,0],"u":[6,0,0,0,0,18,18,18,18,30,0,0],"v":[5,0,0,0,0,8,8,5,5,2,0,0],"w":[8,0,0,0,0,73,85,85,34,34,0,0],"x":[6,0,0,0,0,17,10,4,10,17,0,0],"y":[5,0,0,0,0,8,8,5,5,2,2,1],"z":[6,0,0,0,0,30,16,8,4,30,0,0],"{":[6,0,0,12,4,4,2,4,4,4,12,0],"|":[3,0,0,2,2,2,2,2,2,2,2,2],"}":[6,0,0,6,4,4,8,4,4,4,6,0],"~":[8,0,0,0,0,76,50,0,0,0,0,0],"А":[7,0,0,12,12,18,18,30,33,33,0,0],"Б":[7,0,0,62,2,2,30,34,34,30,0,0],"В":[7,0,0,30,34,34,30,34,34,30,0,0],"Г":[6,0,0,30,2,2,2,2,2,2,0,0],"Д":[8,0,0,56,40,40,40,40,44,126,66,0],"Е":[6,0,0,30,2,2,30,2,2,30,0,0],"Ж":[10,0,0,403,214,84,124,214,146,273,0,0],"З":[7,0,0,28,34,32,24,32,34,28,0,0],"И":[7,0,0,34,50,50,42,38,38,34,0,0],"Й":[7,28,0,34,50,50,42,38,38,34,0,0],"К":[7,0,0,50,26,10,14,26,18,34,0,0],"Л":[7,0,0,60,36,36,36,36,34,35,0,0],"М":[8,0,0,66,102,102,90,90,66,66,0,0],"Н":[7,0,0,34,34,34,62,34,34,34,0,0],"О":[7,0,0,28,54,34,34,34,54,28,0,0],"П":[7,0,0,62,34,34,34,34,34,34,0,0],"Р":[6,0,0,14,18,18,14,2,2,2,0,0],"С":[7,0,0,28,38,2,2,2,6,60,0,0],"Т":[6,0,0,31,4,4,4,4,4,4,0,0],"У":[6,0,0,17,10,10,12,4,4,6,0,0],"Ф":[9,0,0,16,124,146,146,146,124,16,0,0],"Х":[7,0,0,51,18,12,12,12,18,49,0,0],"Ц":[8,0,0,34,34,34,34,34,34,126,64,0],"Ч":[7,0,0,34,34,34,60,32,32,32,0,0],"Ш":[10,0,0,146,146,146,146,146,146,254,0,0],"Щ":[10,0,0,146,146,146,146,146,146,510,256,0],"Ъ":[8,0,0,6,4,4,60,68,68,60,0,0],"Ы":[8,0,0,66,66,66,94,98,98,94,0,0],"Ь":[7,0,0,2,2,2,30,34,34,30,0,0],"Э":[7,0,0,28,50,32,60,32,50,28,0,0],"Ю":[10,0,0,242,410,266,270,266,410,242,0,0],"Я":[7,0,0,60,34,34,60,36,36,34,0,0],"а":[6,0,0,0,0,28,16,30,18,30,0,0],"б":[6,28,6,2,14,18,18,18,12,0,0,0],"в":[6,0,0,0,0,30,18,30,18,30,0,0],"г":[6,0,0,0,0,30,2,2,2,2,0,0],"д":[7,0,0,0,0,28,20,20,20,62,34,0],"е":[6,0,0,0,0,12,18,30,2,28,0,0],"ж":[9,0,0,0,0,214,124,124,84,146,0,0],"з":[6,0,0,0,0,30,16,28,16,30,0,0],"и":[6,0,0,0,0,18,26,30,22,18,0,0],"й":[6,0,18,12,0,18,26,30,22,18,0,0],"к":[6,0,0,0,0,26,14,14,10,18,0,0],"л":[6,0,0,0,0,14,10,10,10,9,0,0],"м":[7,0,0,0,0,54,54,42,42,34,0,0],"н":[6,0,0,0,0,18,18,30,18,18,0,0],"о":[6,0,0,0,0,12,18,18,18,12,0,0],"п":[6,0,0,0,0,30,18,18,18,18,0,0],"р":[6,0,0,0,0,14,18,18,18,14,2,2],"с":[6,0,0,0,0,28,2,2,2,28,0,0],"т":[7,0,0,0,0,62,8,8,8,8,0,0],"у":[5,0,0,0,0,8,8,5,5,2,2,1],"ф":[9,0,16,16,16,124,146,146,146,124,16,16],"х":[6,0,0,0,0,17,10,4,10,17,0,0],"ц":[7,0,0,0,0,18,18,18,18,62,32,0],"ч":[6,0,0,0,0,18,18,30,16,16,0,0],"ш":[9,0,0,0,0,146,146,146,146,254,0,0],"щ":[10,0,0,0,0,146,146,146,146,510,256,0],"ъ":[7,0,0,0,0,7,4,60,36,60,0,0],"ы":[8,0,0,0,0,66,66,94,82,94,0,0],"ь":[6,0,0,0,0,2,2,30,18,30,0,0],"э":[6,0,0,0,0,14,16,28,16,14,0,0],"ю":[8,0,0,0,0,50,74,78,74,50,0,0],"я":[6,0,0,0,0,30,18,30,20,18,0,0],"Ё":[6,18,0,30,2,2,30,2,2,30,0,0],"ё":[6,0,0,18,0,12,18,30,2,28,0,0],"«":[6,0,0,0,0,20,30,30,20,0,0,0],"»":[6,0,0,0,0,10,30,30,10,0,0,0],"—":[9,0,0,0,0,0,0,255,0,0,0,0],"–":[5,0,0,0,0,0,0,15,0,0,0,0],"…":[9,0,0,0,0,0,0,0,0,146,0,0],"★":[8,0,0,8,28,127,62,28,54,99,0,0],"◀":[6,0,0,16,24,28,30,28,24,16,0,0],"▶":[6,0,0,1,3,7,15,7,3,1,0,0],"°":[5,0,0,14,10,14,0,0,0,0,0,0],"№":[10,0,0,102,38,490,362,498,50,483,0,0],"♪":[6,0,0,4,12,20,4,7,7,2,0,0],"●":[6,0,0,0,14,31,31,31,14,0,0,0],"·":[3,0,0,0,0,0,2,0,0,0,0,0],"✓":[7,0,0,0,32,16,9,6,2,0,0,0],"×":[6,0,0,0,17,10,4,10,17,0,0,0],"☎":[8,0,0,62,99,93,20,62,62,0,0,0],"■":[6,0,0,0,31,31,31,31,31,0,0,0]};
+const SPRDATA={"pal": {"k": "#0c0c12", "p": "#101014", "w": "#f0f0f4", "W": "#c4c6d0", "b": "#4280d6", "B": "#285296", "r": "#ce2c34", "R": "#8c1a22", "g": "#969ca8", "G": "#686e7a", "o": "#ec8028", "O": "#b25618", "a": "#603014", "s": "#f4f4f8", "S": "#b8bcc6", "m": "#34343c", "M": "#1e1e24", "c": "#f496aa", "y": "#fad25a", "n": "#784a28", "h": "#040406", "H": "#15151c", "e": "#ffd23a", "l": "#e6b86a", "L": "#b07a3a", "u": "#f6e3b4", "C": "#c8507a"}, "spr": {"scony": ["         kk", "        kbbk", "        kbBk", "       kbbBk", "       kbbBbk", "      kkbbBbkk", "    kkbbbbbbbbkk", "   kbbbbbbbbbbbbk", "  kbbbbbbbbbbbbbbk", "  kbbwwbbbbbbwwbbk", "  kbbwpbbbbbbwpbbk", "  kbbwpbbbbbbwpbbk", "  kbbbbbbbbbbbbbbk", "  kbkkkkkkkkkkkkbk", "  kbkwkwkwkwkwkwbk", "  kbkkkkkkkkkkkkbk", "  kbBbbbbbbbbbbBbk", "   kkkkkkkkkkkkkk", "     kkrrkkrrkk", "  kkkkrrrRRrrrkkkk", " kbbbkkrrkkrrkkbbbk", " kbbbkwwwwwwwwkbbbk", " kbbbkwwwwwwwwkbbbk", " kbbbkwwwwwwwwkbbbk", " kbbbkwwwwwwwwkbbbk", " kwwwkWwwwwwwWkwwwk", " kkkkkbbbbbbbbkkkkk", "     kbbbkkbbbk", "     kbbbkkbbbk", "     kbbbkkbbbk", "    kBBBBkkBBBBk", "    kkkkkkkkkkkk"], "emoris": ["  kkk          kkk", "  kgGk        kGgk", "  kgGgk      kgGgk", "  kgggkkkkkkkkgggk", "  kggggggggggggggk", "  kggggggggggggggk", "  kggwwgggggggwwgk", "  kggwpgggggggwpgk", "  kggggggggggggggk", "  kggggssssssggggk", "  kgggssskksssgggk", "  kgggssssssssgggk", "   kggsskkkkssggk", "    kkkkkkkkkkkk", "  kkkkmmmmmmmmkkkk", " kgggkmmmmmmmmkgggk", " kgggkmmmmmmmmkgggk", " kgggkkkkkkkkkkgggk", " kgggkwwwwwwwwkgggk", " kgggkrrrrrrrrkgggk", " kssskrRrrrrRrksssk", " kkkkkrrrrrrrrkkkkk", "     kRRRRRRRRk", "     kkkkkkkkkk", "     kmmmkkmmmk", "     kmmmkkmmmk", "    kGGGGkkGGGGk", "    kkkkkkkkkkkk"], "kaiji": ["  kkkk        kkkk", "  kooak      kaook", "  koaak      kaaok", "  koookkkkkkkkoook", "  kooaoaooooaoaook", "  kooooooooooooook", "  kooooooooooooook", "  koowwoooooowwook", "  koowpoooooowpook", "  koowpoooooowpook", "  kaooooowwoooooak", "  koooowwkkwwooook", "  kaoooowwwwooooak", "   koooooooooooook", "    kkkkkkkkkkkk", "  kkkkGGGGGGGGkkkk", " kooakGGGGGGGGkaook", " kooakGGyyyyGGkaook", " kooakGGGGGGGGkaook", " kooakGGGGGGGGkaook", " kwwwkGGGGGGGGkwwwk", " kkkkkmmmmmmmmkkkkk", "     kmmmkkmmmk", "     kmmmkkmmmk", "     kooakkaook", "    kwwwwkkwwwwk", "    kkkkkkkkkkkk"], "spime": ["   kk          kk", "  kssk        kssk", "  kSssk      ksSsk", "  kSSssk    kssSSk", "  kSSsskkkkkkssSSk", "  kssssssssssssssk", "  kssssssssssssssk", "  ksswwsssssswwssk", "  ksswpsssssswpssk", "  ksswpsssssswpssk", "  kssssssssssssssk", "   ksssssSSsssssk", "    ksssskkssssk", "     kkkkkkkkkk", "  kkkkMMMMMMMMkkkk", " kMMMkMMssssMMkMMMk", " kMMMkMMssssMMkMMMk", " kMMMkrrrrMMMMkMMMk", " kMMMkrRrrnnnnnnnnk", " kMMMkrrrrMMMMkMMMk", " kssskMMMMMMMMksssk", " kkkkkMMMMMMMMkkkkk", "     kMMMkkMMMk", "     kMMMkkMMMk", "     kMMMkkMMMk", "    ksssskkssssk", "    kkkkkkkkkkkk"], "kaiji_vent": ["  kkkk        kkkk", "  kooak      kaook", "  koaak      kaaok", "  koookkkkkkkkoook", "  kooaoaooooaoaook", "  kooooooooooooook", "  koowwoooooowwook", "  koowpoooooowpook", "  koowpoooooowpook", "  kaooooowwoooooak", "  koooowwkkwwooook", "  kkkkkkkkkkkkkkkk"], "plush": ["    kk", "   kbBk", " kkkbbkkk", "kbbbbbbbbk", "kbwpbbwpbk", "kbkwkwkwbk", "kbwwwwwwbk", " kkkkkkkk"], "scony_s": [" kk", " kbk", " kbbk", "  kbBbk", "  kbbBbbk", "   kkbBbbkkk", "  kbbbbbbbbbkk", " kbbbbbbbbbbbbk", " kbbbbbbbbbbbbbk", " kbbbbbbbbbwwbbbk", " kbbbbbbbbbwpbbbbk", " kbbbbbbbbbbbbbbbbk", " kbbbbbbbbbbbbbbbbbk", " kbbbbbbbkkkkkkkkkkk", " kbbbbbbbkwkwkwkwkk", " kbbbbbbbbkkkkkkkk", " kBbbbbbbbbbbbbbk", "  kkbbbbbbbbbbk", "    kkkkkkkkkkk", "   kbbbbbbbkrrk", "  kbbbbbbbbkrrk", "  kbbbbbbbbkwwwk", "  kbbkkkkkkkwwwk", "  kbbkbbbbkkwwwk", "  kbbkbbbbkkwwwk", "  kbbkbbbbkkwwwk", "  kBbkkwwwkkwwwk", "  kbbbbbbbbbbbk", "   kbbbkkbbbk", "   kbbbkkbbbk", "   kBBBBBkBBBBBk", "   kkkkkkkkkkkkk"], "emoris_s": ["   kk  kk", "   kgk kgk", "   kGgkkGgk", "   kgggggggkk", "  kgggggggggggk", "  kggggggggwwggk", "  kggggggggwpgggk", "  kgggggggggssssskk", "  kggggggggsssssssk", "  kgggggggggsssskkk", "   kggggggggsssk", "    kgggggkkkkk", "     kkkkkkk", "    kmmmmmmmk", "   kgmmmmmmmmk", "   kgmmmmmmmmk", "   kgmmmkgggkk", "   kgmmmkggggk", "   kgmmkkrrrrrrk", "   kgmmkrwwwwwwk", "   kgmmkrRrrrRrk", "   kkkkkrrrrrrrk", "     kmmkRRRRRRk", "     kmmmkkkkkk", "     kmmmkkmmk", "     kmmmkkmmk", "    kGGGGkGGGGk", "    kkkkkkkkkkk"], "kaiji_s": ["   kkk kkk", "   kaok koak", "   kooaakaook", "  koooooooooook", "  kooaoaoooooook", "  koooooooowwoook", "  koooooooowpoook", "  koooooooooowwwk", "  kaoooooooowwkkk", "  koooooooooowwk", "   kooooooooook", "    kkkkkkkkkk", "   kkGGGGGGGkk", "  kookGGGGGGGk", "  kookGGyyGGGk", "  kookGGGGGGGk", "  kookGGGGGGGk", "  kwwwkGGGGGGk", "  kkkkkmmmmmmk", "     kmmmkmmmk", "     kmmmkmmmk", "     kooakooak", "    kwwwwkwwwwk", "    kkkkkkkkkkk"], "spime_s": ["   k   k", "  kskkksk", "  kSskkSsk", "  kSsssSssk", "  kssssssssk", "  ksssssswwsk", "  ksssssswpssk", "  ksssssssssssskk", "  ksssssssssssssk", "   ksssssssskkkk", "    ksssssssk", "     kkkkkkk", "    kMMMMMMk", "   kMMMsssMk", "   kMMMsssMk", "   kMMMkrrrrknnnnnnk", "   kMMMkrRrrknnnnnnk", "   kMMMkrrrrkkkkkkk", "   ksssMMMMMk", "   kkkkMMMMMk", "     kMMMkMMMk", "     kMMMkMMMk", "     kMMMkMMMk", "    ksssskssssk", "    kkkkkkkkkkk"], "thief": ["      hhhhhh      ", "     hHHHHHHh     ", "    hHHHHHHHHh    ", "   hHHHhhhhHHHh   ", "   hHHhhhhhhHHh   ", "  hHHhhhhhhhhHHh  ", "  hHhhhhhhhhhhHh  ", "  hHhheehheehhHh  ", "  hHhhhhhhhhhhHh  ", "  hHHhhhhhhhhHHh  ", "   hHHhhhhhhHHh   ", "  hhHHHhhhhHHHhh  ", " hHHHHHHhhHHHHHHh ", "hHHHHHHHhhHHHHHHHh", "hHHhHHHHhhHHHHhHHh", "hHHhHHHHHHHHHHhHHh", "hHHhHHHHHHHHHHhHHh", "hHHhHHHHHHHHHHhHHh", "hHHhHHHHHHHHHHhHHh", "hmmhHHHHHHHHHHhmmh", " hh hHHHHHHHHh hh ", "    hHHHHHHHHh    ", "    hhhhhhhhhh    ", "    hHHHhhHHHh    ", "    hHHHhhHHHh    ", "    hHHHhhHHHh    ", "    hHHHhhHHHh    ", "    hHHHhhHHHh    ", "   hhhhh  hhhhh   ", "   hhhhh  hhhhh   "], "goldie": [" kk kkkkkkkkkkk     ", "kCckcCkllllllllk    ", " kCCCkllllllllllkk  ", " kLLkkllllllllkkLLk ", " kLLklwwllllwwlkLLk ", " kLLklwpllllpwlkLLk ", " kLLkllluuuulllkLLk ", " kLLklluukkuullkLLk ", "  kLkluuukkuuulkLk  ", "   kkluukcckuulkk   ", "     kkkkcckkkk     ", "        kkkk        ", "   kcccccccccccck   ", "  kkkklllyylllkkkk  ", " kllkllluuuulllkllk ", " kllkllluuuulllkllk ", " kllkllluuuulllkllk ", " kllkllluuuulllkllk ", " kuukllllllllllkuuk ", " kkkkllllllllllkkkk ", "    kklllkklllkk    ", "     klllkklllk     ", "     klllkklllk     ", "    kLLLLkkLLLLk    ", "    kkkkkkkkkkkk    "]}};
+// ================= ТЕКСТЫ / TEXTS =================
+const TXT = {
+ru: {
+  warnTitle: 'ВНИМАНИЕ',
+  warnText: 'Игра не предназначена для детей. Есть скримеры, громкие звуки и резкие вспышки. Не рекомендуется людям со светочувствительной эпилепсией.',
+  warnCont: 'Z / клик — продолжить',
+  warnLang: 'Tab — язык: Русский',
+  cont: 'Продолжить (Ночь %)', newGame: 'Новая игра', settings: 'Настройки', extra: 'Экстра',
+  setLang: 'Язык', langName: 'Русский', setVol: 'Громкость', setFx: 'Эффекты',
+  fxLv: ['НИЗКИЕ', 'СРЕДНИЕ', 'ВЫСОКИЕ'], back: 'Назад',
+  customNight: 'Кастомная ночь', gallery: 'Галерея', notes: 'Записки',
+  night: 'Ночь %', secretNight: 'Последняя смена',
+  incoming: 'ВХОДЯЩИЙ ЗВОНОК', caller: 'Дилсон Норр', accept: 'Z — ПРИНЯТЬ', decline: 'X — ОТКЛОНИТЬ',
+  choiceQ: 'Что будешь делать?', stay: 'Z — ОСТАТЬСЯ', leave: 'X — УЙТИ ДОМОЙ',
+  gameOver: 'ИГРА ОКОНЧЕНА', retry: 'Z — заново', toMenu: 'X — меню',
+  passed: 'Ночь % пройдена!', customPassed: 'Кастомная ночь пройдена!',
+  noteFound: 'Найдена записка!', noteN: 'Записка %', close: 'Z / клик — закрыть', notFound: '??? (не найдена)',
+  found: 'Найдено: %/12',
+  power: 'ЭНЕРГИЯ', temp: 'ТЕМП.', flash: 'ФОНАРЬ', shocker: 'ШОКЕР',
+  tabRooms: 'КОМН.', tabVents: 'ВЕНТ.', ventClose: 'ЗАКРЫТЬ ЛЕВУЮ', ventOpen: 'ОТКРЫТЬ ЛЕВУЮ', noise: 'ШУМ ♪',
+  you: 'ВЫ', callPolice: 'ПОЗВОНИ В ПОЛИЦИЮ [T]',
+  noLight: 'Без света камеры не работают', fanOff: 'Вентилятор заглох!', noBatt: 'Нет батареек',
+  pause: 'ПАУЗА', pauseHint: 'P — продолжить, X — в меню',
+  challenge: 'Испытание:', fanStall: 'Вентилятор глохнет:', yes: 'ДА', no: 'НЕТ', start: 'НАЧАТЬ',
+  chal: ['Своя ночь', 'Ночь хищников', 'Будь аккуратен', 'Дамы вперёд', 'Банда', 'Активности', 'Все в сборе'],
+  names: { scony: 'Скони', emoris: 'Эмори', kaiji: 'Кайджи', spime: 'Спайм', goldie: 'Голди', thief: 'Вор', thiefG: 'S (Саймон)' },
+  cams: { '1': 'СЦЕНА', '4': 'ПРОХОД К ОХРАНЕ', '5': 'ПРАВЫЙ ПРОХОД', '6': 'БОКОВОЙ ХОЛЛ', '2A': 'ЗАЛ (ЛЕВО)', '2B': 'ЗАЛ (ЦЕНТР)', '2C': 'ЗАЛ (ПРАВО)', '3A': 'ПОДСОБКА', '3B': 'ПОДСОБКА, ВЕНТ.', 'V1': 'ВЕНТ. 1', 'V2': 'ВЕНТ. 2', 'V3': 'ВЕНТ. 3', 'V4': 'ВЕНТ. 4' },
+  hints: {
+    'scony-front': 'Скони в переднем коридоре — свети на него фонарём.',
+    'scony-right': 'Скони справа — выключи свет и держи 3 секунды (на 6-й ночи — 4).',
+    'scony-flash': 'В правый коридор светить нельзя! Только гасить свет.',
+    'scony-power': 'Энергия кончилась. Реже сиди в камерах и с закрытой вентиляцией.',
+    'emoris-front': 'Эмори в коридоре — фонарь отпугивает его.',
+    'emoris-vent': 'Эмори пришёл из левой вентиляции — закрой её в камерах.',
+    'kaiji-vent': 'Смех слева — закрой левую вентиляцию за 3 секунды.',
+    'kaiji-back': 'Смех сзади — повернись и жми шокер.',
+    'kaiji-heat': 'Стало слишком жарко. Включай вентилятор пробелом и следи за температурой.',
+    'spime-office': 'Услышал струну — выключи свет на 3 секунды (на 6-й ночи — 4).',
+    'goldie-ball': 'В офис закатился мячик Голди. Кликни по нему, чтобы бросить обратно.'
+  },
+  gal: {
+    scony: 'Звезда сцены. Приходит только справа — гаси свет. К утру всё быстрее.',
+    emoris: 'Барабанщик. Приходит в передний коридор — свети фонарём.',
+    kaiji: 'Смеётся в вентиляциях. Через 3 секунды — поздно.',
+    spime: 'Гитарист. Услышишь струну — гаси свет.',
+    goldie: 'Неудачный аниматроник: посетителям она не понравилась. С тех пор стоит в мастерской без дела.',
+    thief: 'S. Настоящее имя — Саймон. Второй владелец пиццерии.'
+  },
+  intro: [
+    ['', 'На столбе висит листовка: «Пиццерия Скони. Требуется ночной охранник».'],
+    ['Клайд', 'Алло? Это пиццерия «Скони»? Я по объявлению.'],
+    ['Дилсон', 'Да-да! Дилсон Норр. Ночной охранник, верно?'],
+    ['Клайд', 'Верно. Когда можно начать?'],
+    ['Дилсон', 'Сегодня. В полночь. Не опаздывай, Клайд.']
+  ],
+  introHint: 'Z — дальше, X — пропустить',
+  calls: {
+    1: [
+      'Алло? Алло-алло! О, ты взял трубку. Отлично.',
+      'Это Дилсон Норр. Мы говорили днём, помнишь? Про работу.',
+      'Ну как первые минуты? Жутковато? Ха, все так говорят.',
+      'Пока тихо, расскажу немного об этом месте.',
+      '«Скони» мы открыли вдвоём с напарником. Все звали его просто — S.',
+      'Дети, музыка, пицца... Хорошее было время. Правда хорошее.',
+      'А потом случилось... то самое. Ты, наверное, читал в газетах.',
+      'Трое мальчиков и одна девочка. Их так и не нашли.',
+      'S тоже пропал. Как сквозь землю провалился.',
+      'Пиццерию хотели закрыть, но я её вытянул. Своими руками.',
+      'Только с тех пор аниматроники ведут себя... странно. По ночам.',
+      'Бродят. Будто ищут кого-то. Прошлые охранники долго не выдерживали.',
+      'Да, и если заглянешь в подсобку на камерах — не пугайся собаки.',
+      'Это Голди. Её сделали позже остальных, но детям она почему-то сразу не понравилась.',
+      'Плакали, убегали от неё... Пришлось убрать её со сцены. Так и стоит там без дела.',
+      'Она выключена. По крайней мере, должна быть.',
+      'Поэтому ты здесь. Пара советов на первую ночь.',
+      'На столе лежит фонарь (G — взять, F — светить). Вещь полезная, но не на всех свет действует одинаково.',
+      'Наш солист, например, обожает заходить справа. И очень не любит, когда ему светят в лицо.',
+      'Говорят, в темноте (L — свет) он быстро теряет к тебе интерес. Странный он, правда?',
+      'На столе ещё вентилятор (пробел). Береги его. Техника от жары... нервничает.',
+      'Ладно, не буду грузить. Мне пора. Удачи!'
+    ],
+    2: [
+      'Алло! Ты ещё здесь, отлично. Ха, шучу. Как прошла первая ночь?',
+      'Можешь не отвечать, по голосу слышу — не выспался.',
+      'Знаешь, раньше тут по выходным выступала целая группа.',
+      'Скони пел, Эмори стучал на барабанах, Кайджи и Спайм подыгрывали.',
+      'Дети их обожали. Особенно Эмори — он самый громкий.',
+      'Кстати, наш барабанщик последнее время беспокойный. Любит гулять по главному коридору.',
+      'Хотя яркий свет в глаза он с детства не переносит... если у аниматроников вообще бывает детство.',
+      'Ладно, не буду отвлекать. Завтра позвоню.'
+    ],
+    3: [
+      'Привет-привет. Ну, что нового? Нашёл что-нибудь в кабинете?',
+      'После S там осталась куча бумаг. Я всё никак не разберу.',
+      'Он был... странным. Талантливым, но странным.',
+      'Иногда сидел тут по ночам, прямо там, где ты сейчас. И разговаривал с ними.',
+      'Ладно, неважно. Этой ночью, возможно, кто-то будет забираться через вентиляцию.',
+      'В левой стоит заслонка — её можно закрыть с планшета (E). Не зря же её ставили.',
+      'А для предотвращения посторонних сзади был выработан электрошокер (Q).',
+      'Он не сильный, чтобы убить кого-то, но отпор даст, когда нужно.',
+      'И ещё: если услышишь смех — не жди, пока он подойдёт ближе.',
+      'Держись там.'
+    ],
+    4: [
+      'Алло... Да, это я. Как ты там?',
+      'Слушай, тебе не кажется, что они смотрят на тебя... по-особенному?',
+      'Будто узнают кого-то. Ладно, это я устал, наверное.',
+      'Сегодня, кажется, наш гитарист решил дать концерт.',
+      'Если услышишь струну — знай, он стеснительный. При свете выступать не любит.',
+      'И ещё. Я завтра уезжаю в Калифорнию. По семейным обстоятельствам.',
+      'Звонить больше не смогу. Дальше ты сам.',
+      'Береги себя... И не верь всему, что найдёшь в этих бумагах.'
+    ],
+    secret: [
+      'Привет-привет, звоню просто чтобы сказать последние слова.',
+      'Представляешь что? Твой контракт с нашей пиццерией закончится сегодня.',
+      'Ты неплохо постарался.',
+      'Я думаю, что ты пока единственный, кто смог справиться с этим на отлично,',
+      'да ещё и полностью по договорённости.',
+      'Ресторан собираются закрыть, так как есть проблемы с безопасностью и с твоим отцом.',
+      'Не переживай насчёт аниматроников, их разобрали в подсобке.',
+      'Их перенесут в куда лучшее место, где они снова смогут развлекать детей, как и раньше.',
+      'Не обещаю, что откроется новое заведение по типу этого, но нечто иное ожидать стоит.',
+      'Так вот, посторожи пиццерию на всякий случай.',
+      'Ты можешь уйти сразу...',
+      '...но можешь и остаться, на всякий случай, если что-либо случится.',
+      'Желаю тебе всего наилучшего, Клайд!'
+    ],
+    police: [
+      'Алло, полиция? Меня зовут Клайд, я ночной охранник пиццерии «Скони».',
+      'Всю ночь в здании кто-то есть. Он пытается вынести детали аниматроников.',
+      'Нет, он не уходит. Я держусь в офисе.',
+      'Понял. Жду. Только, пожалуйста, побыстрее.'
+    ]
+  },
+  clyde: 'Клайд',
+  trueEnd: [
+    'В 7:00 к пиццерии подъехала полиция.',
+    'Вора задержали прямо в зале.',
+    'Полиция установила его личность: это был S.',
+    'Его настоящее имя — Саймон.',
+    'Детали на месте. Спасибо за смену, Клайд.'
+  ],
+  badEnd: [
+    'Клайд ушёл домой, не дождавшись утра.',
+    'Утром оказалось, что вор украл всё: детали аниматроников исчезли.',
+    'Кто это был, так никто и не узнал.'
+  ],
+  endHint: 'Z / клик — в меню',
+  noteTexts: [
+    'Объявление! Пиццерия «Скони» открывается! Песни, пицца и наши друзья-аниматроники. Владельцы — Дилсон Норр и S.',
+    'Памятка персоналу: аниматроников на ночь не выключать. Им нужно ходить, иначе клинит суставы. — S',
+    'S опять ночевал в мастерской. Говорит, что Скони «почти живой». Мне это не нравится. — Д.',
+    'Счёт: новые камеры, вентиляция, выключатель в кабинете охраны. Оплачено наличными. Подпись: S.',
+    'Список гостей на день рождения. Четыре имени обведены красным. Внизу приписка: «последняя смена — S».',
+    'Газета: ЧЕТВЕРО ДЕТЕЙ ПРОПАЛИ В ПИЦЦЕРИИ. Их так и не нашли. Один из владельцев исчез.',
+    'Полиция осмотрела костюмы и ничего не нашла. Но от них странно пахнет. Велел почистить. — Д.',
+    'Новый охранник ушёл после двух ночей. Говорит, Кайджи смеялась у него за спиной. Это невозможно.',
+    'Они смотрят на охранника так, будто кого-то узнают. Будто ждут, что ОН вернётся. — Д.',
+    'Старое фото: S держит на руках младенца. На обороте одно слово: «прости».',
+    'Ночью из зала слышно, как кто-то тихо поёт. Голос детский. Камеры ничего не показывают.',
+    'Последняя страница дневника S: «Я спрятал их там, где никто не будет искать. Теперь они всегда будут петь для меня». Дальше вырвано.'
+  ],
+  mob: { left: '◀', right: '▶', cam: 'КАМ', light: 'СВЕТ', flash: 'СВЕТИТЬ', shock: 'ШОК Q', take: 'ФОНАРЬ', batt: 'БАТ.', fan: 'ВЕНТ.', hand: 'ШОКЕР F', pause: 'II', z: 'Z', x: 'X', police: 'ТЕЛ.' },
+  galHint: '◀ ▶ — листать, X — назад',
+  customTitle: 'КАСТОМНАЯ НОЧЬ'
+},
+en: {
+  warnTitle: 'WARNING',
+  warnText: 'This game is not intended for children. It contains jumpscares, loud noises and sudden flashes. Not recommended for people with photosensitive epilepsy.',
+  warnCont: 'Z / click — continue',
+  warnLang: 'Tab — language: English',
+  cont: 'Continue (Night %)', newGame: 'New Game', settings: 'Settings', extra: 'Extra',
+  setLang: 'Language', langName: 'English', setVol: 'Volume', setFx: 'Effects',
+  fxLv: ['LOW', 'MEDIUM', 'HIGH'], back: 'Back',
+  customNight: 'Custom Night', gallery: 'Gallery', notes: 'Notes',
+  night: 'Night %', secretNight: 'The Last Shift',
+  incoming: 'INCOMING CALL', caller: 'Dilson Norr', accept: 'Z — ACCEPT', decline: 'X — DECLINE',
+  choiceQ: 'What will you do?', stay: 'Z — STAY', leave: 'X — GO HOME',
+  gameOver: 'GAME OVER', retry: 'Z — retry', toMenu: 'X — menu',
+  passed: 'Night % complete!', customPassed: 'Custom Night complete!',
+  noteFound: 'Note found!', noteN: 'Note %', close: 'Z / click — close', notFound: '??? (not found)',
+  found: 'Found: %/12',
+  power: 'POWER', temp: 'TEMP', flash: 'FLASHLIGHT', shocker: 'SHOCKER',
+  tabRooms: 'ROOMS', tabVents: 'VENTS', ventClose: 'CLOSE LEFT', ventOpen: 'OPEN LEFT', noise: 'NOISE ♪',
+  you: 'YOU', callPolice: 'CALL THE POLICE [T]',
+  noLight: 'Cameras need the light on', fanOff: 'The fan stalled!', noBatt: 'No batteries',
+  pause: 'PAUSED', pauseHint: 'P — resume, X — menu',
+  challenge: 'Challenge:', fanStall: 'Fan stalls:', yes: 'YES', no: 'NO', start: 'START',
+  chal: ['Your Own Night', 'Night of Predators', 'Be Careful', 'Ladies First', 'The Band', 'Activities', 'Everyone Together'],
+  names: { scony: 'Scony', emoris: 'Emoris', kaiji: 'Kaiji', spime: 'Spime', goldie: 'Goldie', thief: 'Thief', thiefG: 'S (Simon)' },
+  cams: { '1': 'STAGE', '4': 'TO THE OFFICE', '5': 'RIGHT PASSAGE', '6': 'SIDE HALL', '2A': 'DINING (LEFT)', '2B': 'DINING (CENTER)', '2C': 'DINING (RIGHT)', '3A': 'BACKROOM', '3B': 'BACKROOM, VENT', 'V1': 'VENT 1', 'V2': 'VENT 2', 'V3': 'VENT 3', 'V4': 'VENT 4' },
+  hints: {
+    'scony-front': 'Scony is in the front hall — shine the flashlight at him.',
+    'scony-right': 'Scony on the right — turn off the light and hold for 3 seconds (4 on night 6).',
+    'scony-flash': 'Never shine into the right hall! Only turn off the light.',
+    'scony-power': 'The power ran out. Spend less time on cameras and with the vent closed.',
+    'emoris-front': 'Emoris in the hall — the flashlight scares him away.',
+    'emoris-vent': 'Emoris came from the left vent — close it on the cameras.',
+    'kaiji-vent': 'Laughter on the left — close the left vent within 3 seconds.',
+    'kaiji-back': 'Laughter behind you — turn around and hit the shocker.',
+    'kaiji-heat': 'It got too hot. Turn on the fan with Space and watch the temperature.',
+    'spime-office': 'Heard a string — turn off the light for 3 seconds (4 on night 6).',
+    'goldie-ball': 'Goldie\'s ball rolled into the office. Click it to throw it back.'
+  },
+  gal: {
+    scony: 'Star of the stage. Only comes from the right — turn off the light. Faster towards morning.',
+    emoris: 'The drummer. Comes down the front hall — shine the flashlight.',
+    kaiji: 'Laughs in the vents. After 3 seconds it\'s too late.',
+    spime: 'The guitarist. Hear a string — turn off the light.',
+    goldie: 'A failed animatronic: the visitors didn\'t like her. She has stood idle in the workshop ever since.',
+    thief: 'S. His real name is Simon. The second owner of the pizzeria.'
+  },
+  intro: [
+    ['', 'A flyer hangs on a pole: "Scony\'s Pizzeria. Night security guard wanted."'],
+    ['Clyde', 'Hello? Is this Scony\'s Pizzeria? I\'m calling about the ad.'],
+    ['Dilson', 'Yes, yes! Dilson Norr. Night guard, right?'],
+    ['Clyde', 'Right. When can I start?'],
+    ['Dilson', 'Tonight. At midnight. Don\'t be late, Clyde.']
+  ],
+  introHint: 'Z — next, X — skip',
+  calls: {
+    1: [
+      'Hello? Hello-hello! Oh, you picked up. Great.',
+      'It\'s Dilson Norr. We talked this afternoon, remember? About the job.',
+      'So how are the first minutes? Creepy? Ha, everyone says that.',
+      'It\'s quiet for now, so let me tell you a bit about this place.',
+      'We opened Scony\'s together with my partner. Everyone just called him S.',
+      'Kids, music, pizza... Those were good times. Really good.',
+      'And then... that thing happened. You probably read about it in the papers.',
+      'Three boys and one girl. They were never found.',
+      'S disappeared too. Vanished into thin air.',
+      'They wanted to shut the pizzeria down, but I pulled it through. With my own hands.',
+      'Only since then the animatronics have been acting... strange. At night.',
+      'Wandering. As if looking for someone. The previous guards didn\'t last long.',
+      'Oh, and if you check the backroom on the cameras — don\'t be scared of the dog.',
+      'That\'s Goldie. She was made later than the others, but for some reason the kids disliked her right away.',
+      'They cried, ran away from her... We had to take her off the stage. She just stands there idle.',
+      'She\'s turned off. At least, she should be.',
+      'That\'s why you\'re here. A couple of tips for the first night.',
+      'There\'s a flashlight on the desk (G — take, F — shine). Useful thing, but light doesn\'t work the same on everyone.',
+      'Our lead singer, for example, loves coming from the right. And he really hates having a light in his face.',
+      'They say in the dark (L — light) he quickly loses interest in you. Strange guy, right?',
+      'There\'s also a fan on the desk (Space). Take care of it. The machines get... nervous in the heat.',
+      'Okay, I won\'t overload you. Gotta go. Good luck!'
+    ],
+    2: [
+      'Hello! You\'re still here, great. Ha, just kidding. How was the first night?',
+      'You don\'t have to answer, I can hear it in your voice — you didn\'t sleep.',
+      'You know, a whole band used to play here on weekends.',
+      'Scony sang, Emoris played the drums, Kaiji and Spime played along.',
+      'The kids adored them. Especially Emoris — he\'s the loudest.',
+      'By the way, our drummer has been restless lately. Likes to wander the main hall.',
+      'Although he never could stand bright light in his eyes... if animatronics even have a childhood.',
+      'Okay, I won\'t distract you. I\'ll call tomorrow.'
+    ],
+    3: [
+      'Hey there. So, what\'s new? Found anything in the office?',
+      'S left a pile of papers there. I still can\'t get around to sorting them.',
+      'He was... strange. Talented, but strange.',
+      'Sometimes he\'d sit here at night, right where you are now. And talk to them.',
+      'Anyway, never mind. Tonight someone might try to crawl in through the vents.',
+      'The left one has a shutter — you can close it from the tablet (E). They put it there for a reason.',
+      'And to keep out intruders from behind, an electric shocker was installed (Q).',
+      'It\'s not strong enough to kill anyone, but it\'ll fight back when needed.',
+      'And one more thing: if you hear laughter — don\'t wait for it to come closer.',
+      'Hang in there.'
+    ],
+    4: [
+      'Hello... Yeah, it\'s me. How are you holding up?',
+      'Listen, doesn\'t it seem to you that they look at you... in a special way?',
+      'As if they recognize someone. Never mind, I\'m probably just tired.',
+      'Looks like our guitarist decided to give a concert tonight.',
+      'If you hear a string — know that he\'s shy. He doesn\'t like performing in the light.',
+      'And another thing. Tomorrow I\'m leaving for California. Family matters.',
+      'I won\'t be able to call anymore. You\'re on your own from here.',
+      'Take care of yourself... And don\'t believe everything you find in those papers.'
+    ],
+    secret: [
+      'Hey there, I\'m calling just to say some last words.',
+      'Guess what? Your contract with our pizzeria ends tonight.',
+      'You did a pretty good job.',
+      'I think you\'re the only one so far who handled this perfectly,',
+      'and completely by the agreement, too.',
+      'The restaurant is going to close, because there are problems with safety and with your father.',
+      'Don\'t worry about the animatronics, they\'ve been taken apart in the backroom.',
+      'They\'ll be moved to a much better place, where they can entertain kids again, like before.',
+      'I can\'t promise a new place like this one will open, but expect something different.',
+      'So, keep watch over the pizzeria, just in case.',
+      'You can leave right away...',
+      '...but you can also stay, just in case something happens.',
+      'All the best to you, Clyde!'
+    ],
+    police: [
+      'Hello, police? My name is Clyde, I\'m the night guard at Scony\'s Pizzeria.',
+      'Someone has been in the building all night. He\'s trying to carry out animatronic parts.',
+      'No, he\'s not leaving. I\'m holding out in the office.',
+      'Got it. I\'ll wait. Just please, hurry.'
+    ]
+  },
+  clyde: 'Clyde',
+  trueEnd: [
+    'At 7:00 the police arrived at the pizzeria.',
+    'The thief was caught right in the dining hall.',
+    'The police identified him: it was S.',
+    'His real name is Simon.',
+    'The parts are safe. Thanks for the shift, Clyde.'
+  ],
+  badEnd: [
+    'Clyde went home without waiting for the morning.',
+    'In the morning it turned out the thief had stolen everything: the animatronic parts were gone.',
+    'Nobody ever found out who it was.'
+  ],
+  endHint: 'Z / click — menu',
+  noteTexts: [
+    'Announcement! Scony\'s Pizzeria is opening! Songs, pizza and our animatronic friends. Owners — Dilson Norr and S.',
+    'Staff memo: do not turn the animatronics off at night. They need to walk, or their joints jam. — S',
+    'S spent the night in the workshop again. Says Scony is "almost alive". I don\'t like it. — D.',
+    'Invoice: new cameras, ventilation, a light switch in the security office. Paid in cash. Signed: S.',
+    'Birthday guest list. Four names circled in red. A note at the bottom: "last shift — S".',
+    'Newspaper: FOUR CHILDREN MISSING AT PIZZERIA. They were never found. One of the owners vanished.',
+    'The police examined the suits and found nothing. But they smell strange. Told them to clean them. — D.',
+    'The new guard quit after two nights. Says Kaiji was laughing behind his back. That\'s impossible.',
+    'They look at the guard as if they recognize someone. As if they\'re waiting for HIM to come back. — D.',
+    'An old photo: S holding a baby. On the back, a single word: "sorry".',
+    'At night you can hear someone singing softly in the dining hall. A child\'s voice. The cameras show nothing.',
+    'The last page of S\'s diary: "I hid them where no one will ever look. Now they will always sing for me." The rest is torn out.'
+  ],
+  mob: { left: '◀', right: '▶', cam: 'CAM', light: 'LIGHT', flash: 'SHINE', shock: 'SHOCK Q', take: 'TAKE', batt: 'BATT', fan: 'FAN', hand: 'SHOCK F', pause: 'II', z: 'Z', x: 'X', police: 'PHONE' },
+  galHint: '◀ ▶ — browse, X — back',
+  customTitle: 'CUSTOM NIGHT'
+}
+};
+// Пресеты кастомной ночи: [Скони, Эмори, Кайджи, Спайм, Голди], вентилятор глохнет
+const CHALLENGES = [
+  null,
+  { lv: [7, 8, 6, 10, 3], stall: false },
+  { lv: [11, 6, 13, 0, 11], stall: true },
+  { lv: [0, 0, 20, 0, 20], stall: true },
+  { lv: [11, 17, 0, 14, 0], stall: true },
+  { lv: [0, 20, 0, 18, 17], stall: true },
+  { lv: [20, 20, 20, 20, 20], stall: true }
+];
+// Уровни ИИ по ночам: Скони/Эмори/Кайджи/Спайм
+const NIGHT_AI = { 1: [3, 0, 0, 0], 2: [5, 3, 0, 0], 3: [7, 5, 3, 0], 4: [9, 7, 5, 3], 5: [12, 10, 8, 6], 6: [16, 14, 12, 10] };
+// ================= ЯДРО =================
+const W = 320, H = 240;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
+
+// ---------- Сохранение ----------
+const SAVE_KEY = 'fnas_save_v1';
+const S = { night: 1, beat5: false, beat6: false, beat2020: false, trueEnd: false, notes: Array(12).fill(false), lang: 'ru', vol: 7, fx: 2, custom: [0, 0, 0, 0, 0], customStall: false, customChal: 0 };
+try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) Object.assign(S, d); if (!Array.isArray(S.notes) || S.notes.length !== 12) S.notes = Array(12).fill(false); } catch (e) { }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+const L = () => TXT[S.lang] || TXT.ru;
+const tr = (k, n) => { const v = L()[k]; return n !== undefined && typeof v === 'string' ? v.replace('%', n) : v; };
+
+// ---------- Пиксельный шрифт ----------
+const glyphCache = new Map();
+function glyph(ch, col) {
+  const key = ch + col;
+  let g = glyphCache.get(key);
+  if (g) return g;
+  const d = FONTDATA[ch] || FONTDATA['?'];
+  const [c, x] = mk(16, 11);
+  x.fillStyle = col;
+  for (let y = 0; y < 11; y++) { const r = d[1 + y]; if (!r) continue; for (let b = 0; b < 16; b++) if (r >> b & 1) x.fillRect(b, y, 1, 1); }
+  g = { c, w: d[0] };
+  glyphCache.set(key, g);
+  return g;
+}
+function measure(s, sc = 1) { let w = 0; for (const ch of s) w += (FONTDATA[ch] || FONTDATA['?'])[0]; return w * sc; }
+// text: x,y = верхний левый; opts: align, sc (масштаб), sh (тень), c (контекст)
+function text(s, x, y, col = '#e8e8ee', o = {}) {
+  s = String(s);
+  const sc = o.sc || 1, c = o.c || ctx;
+  let w = measure(s, sc);
+  if (o.align === 'center') x -= Math.floor(w / 2); else if (o.align === 'right') x -= w;
+  x = Math.round(x); y = Math.round(y);
+  if (o.sh !== false) drawStr(c, s, x + sc, y + sc, o.shc || '#000', sc);
+  drawStr(c, s, x, y, col, sc);
+  return w;
+}
+function drawStr(c, s, x, y, col, sc) {
+  for (const ch of s) { const g = glyph(ch, col); if (ch !== ' ') c.drawImage(g.c, 0, 0, 16, 11, x, y - 2 * sc, 16 * sc, 11 * sc); x += g.w * sc; }
+}
+function wrap(s, maxW, sc = 1) {
+  const words = String(s).split(' '); const lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (measure(t, sc) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+// ---------- Отрисовка примитивов ----------
+function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function box(c, x, y, w, h, fill, line = '#000') { R(c, x, y, w, h, line); R(c, x + 1, y + 1, w - 2, h - 2, fill); }
+// выпуклый многоугольник построчно (чёткие пиксели)
+function poly(c, pts, col) {
+  c.fillStyle = col;
+  let y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  y0 = Math.floor(y0); y1 = Math.ceil(y1);
+  for (let y = y0; y < y1; y++) {
+    const yc = y + 0.5; let xa = Infinity, xb = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) { const x = a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); xa = Math.min(xa, x); xb = Math.max(xb, x); }
+    }
+    if (xa < xb) c.fillRect(Math.round(xa), y, Math.round(xb) - Math.round(xa), 1);
+  }
+}
+function line(c, x0, y0, x1, y1, col) {
+  c.fillStyle = col; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (; ;) { c.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function circ(c, cx, cy, r, col) { c.fillStyle = col; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y + r * 0.8)); c.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) * f, g = (n >> 8 & 255) * f, b = (n & 255) * f; return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
+
+// ---------- Спрайты ----------
+const PAL = SPRDATA.pal;
+const GLOW = { p: '#ffe9a0', e: '#ffd23a' };
+const SPR = {};
+function buildSprite(name, rows) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const [n, nx] = mk(w, h), [d, dx] = mk(w, h), [e, ex] = mk(w, h), [s, sx] = mk(w, h);
+  let eyes = false;
+  for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
+    const ch = rows[y][x]; if (ch === ' ' || !PAL[ch]) continue;
+    nx.fillStyle = PAL[ch]; nx.fillRect(x, y, 1, 1);
+    if (GLOW[ch]) { eyes = true; dx.fillStyle = GLOW[ch]; ex.fillStyle = GLOW[ch]; ex.fillRect(x, y, 1, 1); }
+    else dx.fillStyle = shade(PAL[ch], 0.16);
+    dx.fillRect(x, y, 1, 1);
+    sx.fillStyle = (ch === 'k' || ch === 'h') ? '#2a2a34' : '#0b0b10'; sx.fillRect(x, y, 1, 1);
+  }
+  SPR[name] = { n, d, e, s, w, h, eyes };
+}
+for (const k in SPRDATA.spr) buildSprite(k, SPRDATA.spr[k]);
+const HEADROWS = { scony: 18, emoris: 14, kaiji: 15, spime: 14 };
+for (const k in HEADROWS) { buildSprite(k + '_head', SPRDATA.spr[k].slice(0, HEADROWS[k])); buildSprite(k + '_body', SPRDATA.spr[k].slice(HEADROWS[k])); }
+buildSprite('thief_head', SPRDATA.spr.thief.slice(0, 12));
+// mode: n — обычный, d — в темноте (тёмный + светящиеся зрачки), e — только глаза, s — силуэт
+function spr(c, name, x, y, sc = 1, mode = 'n', flip = false) {
+  const S_ = SPR[name]; if (!S_) return;
+  const img = S_[mode] || S_.n;
+  const w = S_.w * sc, h = S_.h * sc;
+  const x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
+  if (flip) { c.save(); c.translate(x0 + w, y0); c.scale(-1, 1); c.drawImage(img, 0, 0, w, h); c.restore(); }
+  else c.drawImage(img, x0, y0, w, h);
+  return [x0, y0, w, h];
+}
+
+// ---------- Экран / масштаб ----------
+const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+function fit() {
+  const bar = document.getElementById('mob');
+  const bh = (bar && bar.style.display !== 'none') ? bar.offsetHeight : 0;
+  const aw = window.innerWidth, ah = window.innerHeight - bh;
+  const s = Math.min(aw / W, ah / H);
+  cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+  cv.style.marginTop = Math.max(0, Math.floor((ah - H * s) / 2)) + 'px';
+}
+window.addEventListener('resize', fit);
+
+// ---------- Ввод ----------
+const keys = {};
+const mouse = { x: 160, y: 120, down: false, type: 'mouse', inside: false, moved: 0 };
+function keyName(e) { return e.code || e.key; }
+window.addEventListener('keydown', e => {
+  auInit();
+  const k = keyName(e);
+  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
+  const rep = keys[k]; keys[k] = true;
+  if (!rep && scene && scene.key) scene.key(k, e);
+});
+window.addEventListener('keyup', e => { keys[keyName(e)] = false; if (scene && scene.keyup) scene.keyup(keyName(e)); });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
+function cpos(e) { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * W), Math.floor((e.clientY - r.top) / r.height * H)]; }
+cv.addEventListener('pointerdown', e => {
+  auInit(); e.preventDefault();
+  const [x, y] = cpos(e); mouse.x = x; mouse.y = y; mouse.type = e.pointerType || 'mouse';
+  if (e.button === 0) { mouse.down = true; mouse.moved = performance.now(); }
+  if (scene && scene.click) scene.click(x, y, e.button);
+});
+cv.addEventListener('pointermove', e => { const [x, y] = cpos(e); mouse.x = x; mouse.y = y; mouse.type = e.pointerType || 'mouse'; mouse.inside = true; if (mouse.type === 'mouse') mouse.moved = performance.now(); });
+cv.addEventListener('pointerleave', () => { mouse.inside = false; });
+window.addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const inR = (x, y, r) => x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
+
+// ---------- Звук (WebAudio) ----------
+const AU = { ctx: null, master: null, nb: null, loops: {} };
+function auInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  try {
+    AU.ctx = new C();
+    AU.master = AU.ctx.createGain(); AU.master.gain.value = S.vol / 10 * 0.8; AU.master.connect(AU.ctx.destination);
+    const len = AU.ctx.sampleRate * 2; AU.nb = AU.ctx.createBuffer(1, len, AU.ctx.sampleRate);
+    const d = AU.nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    if (scene && scene.onAudio) scene.onAudio();
+  } catch (e) { AU.ctx = null; }
+}
+function setVol() { if (AU.master) AU.master.gain.value = S.vol / 10 * 0.8; }
+function out(pan) {
+  if (pan && AU.ctx.createStereoPanner) { const p = AU.ctx.createStereoPanner(); p.pan.value = pan; p.connect(AU.master); return p; }
+  return AU.master;
+}
+// tone: частота, длительность, форма, громкость
+function tone(f, d, type = 'square', v = 0.15, o = {}) {
+  if (!AU.ctx) return;
+  const t = AU.ctx.currentTime + (o.delay || 0);
+  const os = AU.ctx.createOscillator(), g = AU.ctx.createGain();
+  os.type = type; os.frequency.setValueAtTime(f, t);
+  if (o.slide) os.frequency.exponentialRampToValueAtTime(Math.max(20, o.slide), t + d);
+  if (o.detune) os.detune.value = o.detune;
+  const a = o.attack || 0.004;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a);
+  if (o.hold) g.gain.setValueAtTime(v, t + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  os.connect(g); g.connect(o.dest || out(o.pan)); os.start(t); os.stop(t + d + 0.05);
+  return os;
+}
+function noise(d, v = 0.2, o = {}) {
+  if (!AU.ctx) return;
+  const t = AU.ctx.currentTime + (o.delay || 0);
+  const s = AU.ctx.createBufferSource(); s.buffer = AU.nb; s.loop = true;
+  const f = AU.ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.freq || 1000, t); f.Q.value = o.q || 1;
+  if (o.slide) f.frequency.exponentialRampToValueAtTime(o.slide, t + d);
+  const g = AU.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.attack || 0.004));
+  if (o.hold) g.gain.setValueAtTime(v, t + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(o.dest || out(o.pan)); s.start(t, Math.random()); s.stop(t + d + 0.05);
+}
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+const SFX = {
+  click() { tone(1400, 0.03, 'square', 0.08); },
+  click2() { tone(900, 0.04, 'square', 0.08); tone(600, 0.03, 'square', 0.06, { delay: 0.03 }); },
+  step(v = 0.5, pan = 0) { for (let i = 0; i < 2; i++) { noise(0.09, 0.35 * v, { freq: 260, delay: i * 0.32, pan }); tone(65, 0.1, 'triangle', 0.4 * v, { slide: 40, delay: i * 0.32, pan }); } },
+  drum(v = 0.5, pan = 0) {
+    const pat = [0, 0.18, 0.36, 0.45, 0.54];
+    pat.forEach((d, i) => { if (i % 2 === 0) tone(130, 0.16, 'triangle', 0.5 * v, { slide: 45, delay: d, pan }); else noise(0.09, 0.3 * v, { type: 'bandpass', freq: 1800, delay: d, pan }); });
+  },
+  laugh(v = 0.6, pan = 0) {
+    const ns = [760, 720, 680, 700, 640, 600];
+    ns.forEach((f, i) => { tone(f, 0.09, 'square', 0.12 * v, { slide: f * 0.8, delay: i * 0.13, pan }); tone(f * 1.5, 0.06, 'square', 0.04 * v, { delay: i * 0.13, pan }); });
+  },
+  crawl(v = 0.5, pan = 0) { for (let i = 0; i < 6; i++) { noise(0.07, 0.25 * v, { type: 'bandpass', freq: 700 + Math.random() * 500, q: 3, delay: i * 0.11, pan }); if (i % 2) tone(170, 0.05, 'square', 0.04 * v, { delay: i * 0.11, pan }); } },
+  string(v = 0.6) {
+    tone(82.4, 1.6, 'square', 0.12 * v, { slide: 80 }); tone(164.8, 1.4, 'triangle', 0.2 * v, { slide: 160, detune: 8 });
+    tone(123.5, 1.2, 'square', 0.05 * v, { delay: 0.02 });
+  },
+  clank() { noise(0.18, 0.35, { type: 'highpass', freq: 1500 }); tone(220, 0.12, 'square', 0.15, { slide: 120 }); tone(330, 0.2, 'square', 0.08, { delay: 0.02 }); noise(0.25, 0.25, { freq: 400, delay: 0.05 }); },
+  zap() { noise(0.35, 0.3, { type: 'bandpass', freq: 3000, q: 2 }); for (let i = 0; i < 8; i++) tone(i % 2 ? 90 : 1500, 0.04, 'square', 0.1, { delay: i * 0.035 }); },
+  handzap() { noise(0.25, 0.3, { type: 'bandpass', freq: 4000, q: 2 }); for (let i = 0; i < 6; i++) tone(i % 2 ? 120 : 2200, 0.035, 'sawtooth', 0.09, { delay: i * 0.03 }); },
+  light(on) { tone(on ? 1800 : 1100, 0.03, 'square', 0.1); noise(0.05, 0.12, { type: 'highpass', freq: 3000 }); },
+  ball() { [0, 0.28].forEach(d => { tone(95, 0.14, 'triangle', 0.55, { slide: 50, delay: d }); noise(0.05, 0.15, { freq: 500, delay: d }); }); },
+  ballPick() { tone(300, 0.06, 'square', 0.08, { slide: 600 }); },
+  scream(low = false) {
+    const base = low ? 190 : 420, n = 40;
+    for (let i = 0; i < n; i++) { const f = base * (0.75 + Math.random() * 0.7); tone(f, 0.05, 'square', 0.22, { delay: i * 0.032, slide: f * 0.9 }); tone(f * 1.5, 0.05, 'sawtooth', 0.08, { delay: i * 0.032 }); }
+    noise(1.35, 0.35, { type: 'bandpass', freq: low ? 900 : 1800, q: 0.6, hold: 1.0 });
+    tone(base / 2, 1.3, 'sawtooth', 0.15, { hold: 1.0, slide: base / 3 });
+  },
+  fanfare() {
+    const arp = [72, 76, 79, 84, 88, 91];
+    arp.forEach((n, i) => { tone(NOTE(n), 0.14, 'square', 0.13, { delay: i * 0.09 }); });
+    const t0 = arp.length * 0.09 + 0.05;
+    [72, 76, 79, 84].forEach(n => { tone(NOTE(n), 2.6, 'square', 0.06, { delay: t0, hold: 1.6 }); tone(NOTE(n - 12), 2.6, 'triangle', 0.1, { delay: t0, hold: 1.6 }); });
+    for (let i = 0; i < 34; i++) { const f = 900 + Math.random() * 900; tone(f, 0.08 + Math.random() * 0.1, 'square', 0.035, { delay: t0 + 0.2 + Math.random() * 2.6, slide: f * (1.2 + Math.random() * 0.5) }); }
+    noise(2.8, 0.06, { type: 'bandpass', freq: 1600, q: 0.8, delay: t0 + 0.2, hold: 2 });
+  },
+  bell() { [0, 0.5].forEach(d => { tone(1318, 1.4, 'triangle', 0.2, { delay: d }); tone(1760, 1.0, 'triangle', 0.08, { delay: d }); tone(2637, 0.5, 'sine', 0.05, { delay: d }); }); },
+  slam() { noise(0.5, 0.6, { freq: 220 }); tone(55, 0.5, 'triangle', 0.6, { slide: 35 }); noise(0.15, 0.2, { type: 'highpass', freq: 2000, delay: 0.02 }); },
+  powerDown() { tone(420, 1.6, 'sawtooth', 0.15, { slide: 30 }); tone(210, 1.6, 'square', 0.08, { slide: 20 }); },
+  fanStall() { for (let i = 0; i < 5; i++) tone(70 - i * 8, 0.12, 'square', 0.08, { delay: i * 0.12 }); },
+  beep(f) { tone(f || rnd(170, 260), 0.045, 'square', 0.06); },
+  pickup() { tone(880, 0.06, 'square', 0.08); tone(1320, 0.08, 'square', 0.08, { delay: 0.06 }); },
+  hangup() { tone(480, 0.12, 'square', 0.08); tone(480, 0.12, 'square', 0.08, { delay: 0.2 }); tone(480, 0.12, 'square', 0.08, { delay: 0.4 }); },
+  ring() { for (let i = 0; i < 10; i++) { tone(440, 0.05, 'square', 0.06, { delay: i * 0.1 }); tone(480, 0.05, 'square', 0.05, { delay: i * 0.1 + 0.05 }); } },
+  note() { tone(660, 0.08, 'square', 0.08); tone(990, 0.12, 'square', 0.08, { delay: 0.08 }); },
+  camSwitch() { noise(0.06, 0.08, { type: 'highpass', freq: 2500 }); tone(2000, 0.02, 'square', 0.04); },
+  sting() { tone(110, 0.6, 'sawtooth', 0.2, { slide: 90 }); tone(116, 0.6, 'square', 0.12); noise(0.3, 0.25, { freq: 900 }); },
+  // шумы для приманки вора
+  giggle() { [1100, 1250, 1050, 1300, 1150].forEach((f, i) => tone(f, 0.07, 'square', 0.08, { delay: i * 0.1, slide: f * 1.2 })); },
+  coin() { tone(NOTE(83), 0.08, 'square', 0.1); tone(NOTE(88), 0.35, 'square', 0.1, { delay: 0.08 }); },
+  tray() { noise(0.5, 0.4, { type: 'highpass', freq: 1200 }); [523, 740, 610, 880].forEach((f, i) => tone(f, 0.3, 'square', 0.05, { delay: i * 0.06 })); tone(90, 0.3, 'triangle', 0.3, { slide: 50 }); },
+  musicbox() { [76, 79, 83, 81, 79, 76, 74, 76].forEach((n, i) => tone(NOTE(n + 12), 0.4, 'triangle', 0.12, { delay: i * 0.18 })); }
+};
+// Непрерывные звуки (гул вентилятора, дрон, мелодия звонка)
+function loopStart(name) {
+  if (!AU.ctx || AU.loops[name]) return;
+  const g = AU.ctx.createGain(); g.gain.value = 0; g.connect(AU.master);
+  const nodes = [];
+  if (name === 'fan') {
+    const s = AU.ctx.createBufferSource(); s.buffer = AU.nb; s.loop = true;
+    const f = AU.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; s.connect(f); f.connect(g); s.start();
+    const o = AU.ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 52; const og = AU.ctx.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(g); o.start();
+    const lfo = AU.ctx.createOscillator(); lfo.frequency.value = 9; const lg = AU.ctx.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(og.gain); lfo.start();
+    nodes.push(s, o, lfo);
+  } else if (name === 'drone') {
+    [[55, 'triangle', 0.5], [55.6, 'triangle', 0.5], [82.4, 'square', 0.06]].forEach(([fr, ty, v]) => {
+      const o = AU.ctx.createOscillator(); o.type = ty; o.frequency.value = fr; const og = AU.ctx.createGain(); og.gain.value = v;
+      const f = AU.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; o.connect(f); f.connect(og); og.connect(g); o.start(); nodes.push(o);
+    });
+  }
+  AU.loops[name] = { g, nodes };
+}
+function loopVol(name, v) { const l = AU.loops[name]; if (l) l.g.gain.setTargetAtTime(v, AU.ctx.currentTime, 0.08); }
+function loopStop(name) { const l = AU.loops[name]; if (!l) return; l.g.gain.setTargetAtTime(0, AU.ctx.currentTime, 0.05); setTimeout(() => { l.nodes.forEach(n => { try { n.stop(); } catch (e) { } }); l.g.disconnect(); }, 300); delete AU.loops[name]; }
+function stopAllLoops() { for (const k in AU.loops) loopStop(k); }
+
+// Музыка меню: мрачный 8-бит, 132 BPM
+const MUS = { on: false, step: 0, next: 0, timer: null };
+const MUS_BASS = [45, 45, 57, 45, 45, 45, 57, 45, 41, 41, 53, 41, 41, 41, 53, 41, 38, 38, 50, 38, 38, 38, 50, 38, 40, 40, 52, 40, 40, 44, 52, 40];
+const MUS_LEAD = [69, 0, 0, 72, 0, 71, 69, 0, 0, 0, 64, 0, 65, 0, 64, 0, 65, 0, 0, 69, 0, 67, 65, 0, 64, 0, 0, 0, 0, 0, 0, 0,
+  62, 0, 0, 65, 0, 64, 62, 0, 0, 0, 57, 0, 60, 0, 62, 0, 64, 0, 0, 0, 68, 0, 0, 71, 0, 0, 69, 0, 0, 0, 0, 0];
+function musicStart() {
+  if (MUS.on || !AU.ctx) return;
+  MUS.on = true; MUS.step = 0; MUS.next = AU.ctx.currentTime + 0.1;
+  const sixteenth = 60 / 132 / 4;
+  MUS.timer = setInterval(() => {
+    if (!AU.ctx) return;
+    while (MUS.next < AU.ctx.currentTime + 0.25) {
+      const s = MUS.step, d = MUS.next - AU.ctx.currentTime;
+      if (s % 2 === 0) { const b = MUS_BASS[(s >> 1) % 32]; tone(NOTE(b - 12), sixteenth * 1.8, 'triangle', 0.22, { delay: d }); }
+      const ld = MUS_LEAD[s % 64]; if (ld) tone(NOTE(ld), sixteenth * 2.6, 'square', 0.045, { delay: d, detune: 4 });
+      if (s % 4 === 2) noise(0.03, 0.04, { type: 'highpass', freq: 6000, delay: d });
+      if (s % 16 === 0) tone(90, 0.18, 'triangle', 0.25, { slide: 40, delay: d });
+      if (s % 16 === 8) noise(0.1, 0.07, { type: 'bandpass', freq: 1500, delay: d });
+      MUS.step++; MUS.next += sixteenth;
+    }
+  }, 40);
+}
+function musicStop() { MUS.on = false; clearInterval(MUS.timer); }
+// ================= ГРАФИКА ОКРУЖЕНИЯ =================
+const C_ = {
+  wall: '#2a2633', wall2: '#221f2a', panel: '#322d3d', trim: '#15131a', ceil: '#18161e',
+  tA: '#3a3644', tB: '#1c1a22', fA: '#2c2934', fB: '#17151c',
+  wood: '#4a3426', wood2: '#36251b', wood3: '#24180f', metal: '#5a5f6a', metal2: '#3d414a', metal3: '#24272e',
+  red: '#6e1c24', red2: '#4c1219', red3: '#2e0b10', gold: '#a88a3c', paper: '#cfc8b0'
+};
+// Коридор/комната в перспективе с одной точкой схода
+function persp(c, o) {
+  const { x, y, w, h, vx, vy, fw, fh } = o;
+  const fx0 = vx - fw / 2, fx1 = vx + fw / 2, fy0 = vy - fh / 2, fy1 = vy + fh / 2;
+  R(c, x, y, w, h, o.far || '#000');
+  poly(c, [[x, y], [x + w, y], [fx1, fy0], [fx0, fy0]], o.ceil || C_.ceil);
+  poly(c, [[x, y], [fx0, fy0], [fx0, fy1], [x, y + h]], o.wall || C_.wall);
+  poly(c, [[x + w, y], [x + w, y + h], [fx1, fy1], [fx1, fy0]], o.wall2 || C_.wall2);
+  // пол — шахматка в перспективе
+  const fa = o.fA || C_.fA, fb = o.fB || C_.fB;
+  for (let yy = Math.floor(fy1); yy < y + h; yy++) {
+    const t = (yy + 0.5 - fy1) / (y + h - fy1);
+    const xl = fx0 + (x - fx0) * t, xr = fx1 + (x + w - fx1) * t;
+    const row = Math.floor(3 / (t + 0.12));
+    for (let px = Math.floor(xl); px < Math.ceil(xr); px++) {
+      const u = (px + 0.5 - xl) / (xr - xl); const col = Math.floor(u * (o.cols || 6));
+      c.fillStyle = (row + col) % 2 ? fa : fb; c.fillRect(px, yy, 1, 1);
+    }
+  }
+  // полоса на стенах
+  if (o.band !== false) {
+    const b0 = 0.5, b1 = 0.6;
+    poly(c, [[x, y + h * b0], [fx0, fy0 + fh * b0], [fx0, fy0 + fh * b1], [x, y + h * b1]], o.bandC || '#3d2430');
+    poly(c, [[x + w, y + h * b0], [x + w, y + h * b1], [fx1, fy0 + fh * b1], [fx1, fy0 + fh * b0]], shade(o.bandC || '#3d2430', 0.8));
+  }
+  // рамы/двери по стенам
+  for (const t of (o.frames || [0.35, 0.65])) {
+    const lx = x + (fx0 - x) * t, rx = x + w + (fx1 - x - w) * t;
+    const ty = y + (fy0 - y) * t, by = y + h + (fy1 - y - h) * t;
+    line(c, lx, ty, lx, by, C_.trim); line(c, rx, ty, rx, by, C_.trim);
+    if (o.lamps !== false) R(c, vx - 6 * (1 - t) - 2, ty + 1, 12 * (1 - t) + 4, 2, '#6a6450');
+  }
+  line(c, x, y, fx0, fy0, C_.trim); line(c, x + w, y, fx1, fy0, C_.trim);
+  line(c, x, y + h - 1, fx0, fy1, C_.trim); line(c, x + w - 1, y + h - 1, fx1, fy1, C_.trim);
+  R(c, fx0, fy0, fw, fh, o.far || '#050508');
+}
+function wallTiles(c, x, y, w, h) { for (let yy = y; yy < y + h; yy += 6) for (let xx = x; xx < x + w; xx += 6) R(c, xx, yy, 6, 6, ((xx - x) / 6 + (yy - y) / 6) % 2 ? C_.tA : C_.tB); }
+function garland(c, x0, x1, y, sag) {
+  const cols = ['#a83a3a', '#c8a040', '#3a6aa8', '#3a8a5a', '#9a4a9a'];
+  let prev = null;
+  for (let x = x0; x <= x1; x += 2) { const t = (x - x0) / (x1 - x0); const yy = y + Math.sin(t * Math.PI) * sag; R(c, x, yy, 2, 1, '#55505e'); }
+  let i = 0; for (let x = x0 + 4; x < x1 - 2; x += 9) { const t = (x - x0) / (x1 - x0); const yy = Math.round(y + Math.sin(t * Math.PI) * sag); poly(c, [[x - 3, yy], [x + 4, yy], [x + 0.5, yy + 6]], cols[i++ % 5]); }
+}
+function table(c, x, y, w) {
+  R(c, x - 1, y - 1, w + 2, 9, '#000'); R(c, x, y, w, 7, '#b8b4c0'); R(c, x, y + 5, w, 2, '#8a8696');
+  for (let i = 0; i < w; i += 6) R(c, x + i, y + 7, 3, 5, '#8a8696');
+  R(c, x + 3, y + 12, 3, 14, '#2a2630'); R(c, x + w - 6, y + 12, 3, 14, '#2a2630');
+  // шапочки и пицца
+  poly(c, [[x + 6, y], [x + 12, y], [x + 9, y - 9]], '#a83a6a'); R(c, x + 8, y - 10, 2, 2, '#e8d070');
+  if (w > 40) { poly(c, [[x + w - 14, y], [x + w - 8, y], [x + w - 11, y - 9]], '#3a6aa8'); R(c, x + w - 12, y - 10, 2, 2, '#e8d070'); }
+  R(c, x + w / 2 - 6, y + 1, 12, 3, '#c88a3a'); R(c, x + w / 2 - 4, y + 1, 2, 1, '#a83a3a'); R(c, x + w / 2 + 1, y + 2, 2, 1, '#a83a3a');
+}
+function chair(c, x, y) { R(c, x, y, 8, 2, '#3d3346'); R(c, x, y - 10, 2, 10, '#3d3346'); R(c, x + 1, y + 2, 1, 8, '#2a2330'); R(c, x + 6, y + 2, 1, 8, '#2a2330'); }
+function poster(c, x, y, w, h, kind) {
+  box(c, x, y, w, h, '#c8b890');
+  R(c, x + 2, y + 2, w - 4, h - 12, kind === 1 ? '#3a5a8a' : '#6a3a5a');
+  if (kind === 1) { const s = SPR.plush; c.drawImage(s.n, x + w / 2 - s.w, y + 4, s.w * 2, s.h * 2); }
+  else { const s = SPR.emoris_head; c.drawImage(s.n, x + w / 2 - s.w / 2, y + 4, s.w, s.h); }
+  text(kind === 1 ? 'SCONY' : 'PARTY!', x + w / 2, y + h - 9, '#3a2a20', { align: 'center', sh: false, c });
+}
+// ---------- Комнаты для камер (освещённые) ----------
+const CAMBG = {};
+function drawRoom(id, c) {
+  R(c, 0, 0, W, H, '#000');
+  if (id === '1') {
+    R(c, 0, 0, W, 175, '#1a1220');
+    for (let x = 0; x < W; x += 10) { R(c, x, 10, 5, 170, C_.red); R(c, x + 5, 10, 3, 170, C_.red2); R(c, x + 8, 10, 2, 170, C_.red3); }
+    // занавес по бокам
+    for (let i = 0; i < 4; i++) { R(c, i * 9, 0, 8, 190, i % 2 ? C_.red2 : '#7e2430'); R(c, W - (i + 1) * 9, 0, 8, 190, i % 2 ? C_.red2 : '#7e2430'); }
+    R(c, 0, 0, W, 14, '#3e1018'); for (let x = 0; x < W; x += 16) poly(c, [[x, 14], [x + 16, 14], [x + 8, 22]], '#3e1018');
+    // вывеска
+    box(c, 112, 24, 96, 22, '#2a1e30', C_.gold); text("SCONY'S", 160, 31, '#f0c850', { align: 'center', c });
+    for (let i = 0; i < 6; i++) R(c, 116 + i * 16, 26, 2, 2, i % 2 ? '#f0c850' : '#e86a6a');
+    // сцена
+    R(c, 0, 178, W, 4, '#000'); R(c, 0, 182, W, 10, C_.wood); for (let x = 0; x < W; x += 24) R(c, x, 182, 1, 10, C_.wood3); R(c, 0, 192, W, 14, C_.wood2); R(c, 0, 206, W, 2, '#000');
+    for (let y = 208; y < H; y += 8) for (let x = 0; x < W; x += 8) R(c, x, y, 8, 8, ((x + y) / 8) % 2 ? C_.fA : C_.fB);
+    // прожекторы
+    [40, 280].forEach(x => { R(c, x - 4, 196, 8, 6, '#555'); R(c, x - 2, 194, 4, 2, '#ddd'); });
+  } else if (id === '2A' || id === '2B' || id === '2C') {
+    R(c, 0, 0, W, 34, C_.ceil);
+    R(c, 0, 34, W, 120, C_.wall); R(c, 0, 34, W, 4, C_.panel);
+    wallTiles(c, 0, 100, W, 30); R(c, 0, 130, W, 3, C_.trim);
+    R(c, 0, 133, W, 20, C_.wall2);
+    for (let y = 153; y < H; y++) { const t = (y - 153) / (H - 153); const sz = 6 + t * 14; const row = Math.floor((y - 153) / (3 + t * 9)); for (let x = 0; x < W; x += sz) R(c, x - (row % 2) * sz / 2, y, Math.ceil(sz / 2), 1, '#1e1c24'); }
+    for (let y = 153; y < H; y += 1) R(c, 0, y, W, 1, 'rgba(0,0,0,0)');
+    garland(c, 0, 160, 40, 14); garland(c, 160, 320, 40, 14);
+    if (id === '2A') {
+      poster(c, 120, 50, 36, 46, 2);
+      // проход в подсобку слева
+      R(c, 14, 56, 46, 97, '#000'); box(c, 12, 54, 50, 4, C_.wood2); R(c, 12, 56, 3, 97, C_.wood2); R(c, 59, 56, 3, 97, C_.wood2);
+      text('STAFF', 37, 44, '#8a8a96', { align: 'center', c });
+      table(c, 150, 160, 60); table(c, 230, 180, 70); chair(c, 140, 176); chair(c, 222, 196);
+    } else if (id === '2B') {
+      poster(c, 40, 48, 36, 46, 1); poster(c, 244, 48, 36, 46, 2);
+      // вход в проход к охране
+      R(c, 138, 66, 44, 87, '#000'); R(c, 136, 64, 48, 3, C_.wood2); R(c, 136, 66, 3, 87, C_.wood2); R(c, 181, 66, 3, 87, C_.wood2);
+      R(c, 146, 54, 28, 9, '#103010'); text('EXIT', 160, 55, '#6c6', { align: 'center', sh: false, c });
+      table(c, 30, 170, 70); table(c, 220, 170, 70); chair(c, 20, 186); chair(c, 296, 186);
+    } else {
+      poster(c, 150, 50, 36, 46, 1);
+      R(c, 258, 56, 46, 97, '#000'); R(c, 256, 54, 50, 3, C_.wood2); R(c, 256, 56, 3, 97, C_.wood2); R(c, 303, 56, 3, 97, C_.wood2);
+      table(c, 20, 165, 70); table(c, 110, 185, 60); chair(c, 100, 200); chair(c, 12, 180);
+    }
+  } else if (id === '3A') {
+    R(c, 0, 0, W, H, '#1c1a20'); R(c, 0, 0, W, 20, '#121016');
+    for (let y = 168; y < H; y += 6) for (let x = 0; x < W; x += 6) R(c, x, y, 6, 6, ((x + y) / 6) % 2 ? '#24212a' : '#1a1820');
+    R(c, 0, 166, W, 2, '#000');
+    // полки
+    for (const sy of [60, 100, 140]) { R(c, 170, sy, 140, 4, C_.wood); R(c, 170, sy + 4, 140, 2, C_.wood3); }
+    R(c, 172, 40, 4, 128, C_.wood2); R(c, 304, 40, 4, 128, C_.wood2);
+    // коробки
+    [[180, 44, 20, 16, '#6a5030'], [204, 48, 16, 12, '#5a4028'], [250, 42, 24, 18, '#6a5030'], [186, 86, 28, 14, '#5a4028'], [270, 84, 22, 16, '#6a5030'], [222, 126, 30, 14, '#5a4028']].forEach(b => { box(c, b[0], b[1], b[2], b[3], b[4]); R(c, b[0] + 1, b[1] + b[3] / 2, b[2] - 2, 1, '#3a2a18'); });
+    // швабра и ведро
+    line(c, 40, 80, 60, 166, '#8a6a40'); line(c, 41, 80, 61, 166, '#6a4a28'); for (let i = 0; i < 9; i++) line(c, 56 + i, 160, 54 + i * 1.5, 170, '#a8a090');
+    box(c, 70, 148, 22, 20, '#3a5a8a'); R(c, 72, 150, 18, 3, '#4a6a9a');
+    // лампочка
+    line(c, 120, 0, 120, 18, '#333'); R(c, 117, 18, 7, 6, '#c8b060'); R(c, 118, 19, 2, 2, '#fff0a0');
+  } else if (id === '3B') {
+    R(c, 0, 0, W, H, '#19171d');
+    for (let y = 170; y < H; y += 6) for (let x = 0; x < W; x += 6) R(c, x, y, 6, 6, ((x + y) / 6) % 2 ? '#221f28' : '#17151c');
+    R(c, 0, 168, W, 2, '#000');
+    // вентиляционное отверстие
+    box(c, 220, 40, 70, 50, '#050506', C_.metal2); for (let i = 0; i < 5; i++) R(c, 224, 46 + i * 9, 62, 3, C_.metal3);
+    R(c, 218, 38, 74, 2, C_.metal); text('V1', 255, 94, '#6a6e7a', { align: 'center', c });
+    // трубы
+    R(c, 0, 20, W, 6, C_.metal3); R(c, 0, 21, W, 1, C_.metal2); R(c, 40, 26, 6, 60, C_.metal3);
+    [[20, 140, 30, 28], [52, 150, 24, 18], [280, 140, 34, 28]].forEach(b => box(c, b[0], b[1], b[2], b[3], '#5a4028'));
+  } else if (id === '4' || id === '5' || id === '6') {
+    const cfg = id === '4' ? { x: 0, y: 0, w: W, h: H, vx: 160, vy: 110, fw: 50, fh: 70 } : id === '5' ? { x: 0, y: 0, w: W, h: H, vx: 200, vy: 105, fw: 40, fh: 64, bandC: '#2a3040' } : { x: 0, y: 0, w: W, h: H, vx: 120, vy: 112, fw: 90, fh: 80, bandC: '#3a2a3a', frames: [0.5] };
+    persp(c, cfg);
+    if (id === '4') {
+      // дверь офиса в конце
+      R(c, 145, 85, 30, 60, '#2a2620'); R(c, 148, 88, 24, 20, '#3a4a3a'); text('?', 160, 92, '#556', { align: 'center', sh: false, c });
+      poster(c, 26, 70, 30, 40, 1); poster(c, 262, 72, 30, 40, 2);
+    } else if (id === '5') {
+      R(c, 186, 82, 28, 46, '#0a0a10');
+      poster(c, 30, 70, 32, 42, 2);
+    } else {
+      // дверь в офис слева
+      R(c, 26, 60, 40, 150, '#0a0a0e'); R(c, 24, 58, 44, 3, C_.wood2); R(c, 24, 60, 3, 150, C_.wood2); R(c, 65, 60, 3, 150, C_.wood2);
+      text('OFFICE', 46, 48, '#7a7a86', { align: 'center', c });
+      // вентиляция V3
+      box(c, 84, 30, 40, 26, '#050506', C_.metal2); for (let i = 0; i < 3; i++) R(c, 87, 34 + i * 7, 34, 2, C_.metal3); text('V3', 104, 60, '#6a6e7a', { align: 'center', c });
+    }
+  } else if (id[0] === 'V') {
+    R(c, 0, 0, W, H, '#060608');
+    const n = +id[1]; const vx = 160 + (n % 2 ? -18 : 18), vy = 120 + (n > 2 ? -6 : 8);
+    for (let i = 0; i < 9; i++) {
+      const t = i / 9, s = 1 - t * 0.9;
+      const w = 300 * s, h = 200 * s, x = vx + (160 - vx) * s - w / 2, y = vy + (120 - vy) * s - h / 2;
+      const col = shade(i % 2 ? '#4a4e58' : '#3a3e48', 0.25 + s * 0.6);
+      R(c, x, y, w, h, '#000'); R(c, x + 1, y + 1, w - 2, h - 2, col);
+      R(c, x + 4 * s + 1, y + 4 * s + 1, w - 8 * s - 2, h - 8 * s - 2, shade('#24272e', 0.3 + s * 0.5));
+      // рёбра
+      R(c, x + 4 * s + 1, y + h - 8 * s, w - 8 * s - 2, Math.max(1, 3 * s), shade('#55596a', 0.3 + s * 0.6));
+    }
+    R(c, vx - 12, vy - 8, 24, 16, '#000');
+  }
+}
+function buildCams() {
+  for (const id of ['1', '2A', '2B', '2C', '3A', '3B', '4', '5', '6', 'V1', 'V2', 'V3', 'V4']) { const [c, x] = mk(W, H); drawRoom(id, x); CAMBG[id] = c; }
+}
+// ---------- Офис ----------
+const OF = {
+  door: [124, 50, 72, 122], vent: [26, 120, 56, 40], sw: [104, 100, 10, 16], poster: [214, 50, 44, 56],
+  flash: [36, 193, 30, 10], batt: [76, 191, 20, 14], fan: [262, 148, 44, 58], phone: [150, 193, 26, 13],
+  rdoor: [176, 44, 76, 132], bvent: [92, 62, 136, 92], shock: [252, 118, 26, 34]
+};
+const OFFBG = {};
+function drawOfficeBG(view, c) {
+  R(c, 0, 0, W, H, '#000');
+  if (view === 'front') {
+    R(c, 0, 0, W, 30, C_.ceil); R(c, 0, 30, W, 142, C_.wall);
+    for (let x = 0; x < W; x += 32) R(c, x, 30, 1, 142, C_.wall2);
+    wallTiles(c, 0, 132, W, 24); R(c, 0, 156, W, 2, C_.trim); R(c, 0, 30, W, 3, C_.panel);
+    R(c, 0, 172, W, 24, '#000');
+    for (let y = 172; y < 196; y++) { const t = (y - 172) / 24; const sz = 8 + t * 10; const row = Math.floor((y - 172) / (3 + t * 5)); for (let x = -20; x < W + 20; x += sz) R(c, x + (row % 2) * sz / 2, y, sz / 2, 1, row % 2 ? '#26232c' : '#1c1a22'); }
+    // дверной проём + коридор
+    const [dx, dy, dw, dh] = OF.door;
+    persp(c, { x: dx, y: dy, w: dw, h: dh, vx: 160, vy: 104, fw: 18, fh: 30, frames: [0.3, 0.6], cols: 4 });
+    box(c, dx - 5, dy - 5, dw + 10, 5, C_.wood2); R(c, dx - 5, dy, 5, dh, C_.wood2); R(c, dx + dw, dy, 5, dh, C_.wood2);
+    R(c, dx - 5, dy, 1, dh, '#000'); R(c, dx + dw + 4, dy, 1, dh, '#000');
+    // левая вентиляция (рамка)
+    const [vx, vy, vw, vh] = OF.vent;
+    box(c, vx - 5, vy - 5, vw + 10, vh + 10, C_.metal2); R(c, vx, vy, vw, vh, '#040405');
+    // выключатель
+    const [sx, sy] = OF.sw; box(c, sx, sy, 10, 16, '#b8b4a8'); R(c, sx + 3, sy + 3, 4, 10, '#3a3a40');
+    // постер
+    poster(c, OF.poster[0], OF.poster[1], OF.poster[2], OF.poster[3], 1);
+    // рисунки детей
+    box(c, 270, 64, 22, 18, '#e0dcd0'); R(c, 274, 70, 6, 6, '#4280d6'); R(c, 282, 68, 6, 8, '#ec8028');
+    box(c, 92, 54, 20, 16, '#e0dcd0'); R(c, 96, 58, 5, 8, '#969ca8'); R(c, 103, 60, 5, 6, '#f4f4f8');
+    // часы на стене
+    // стол
+    R(c, 0, 192, W, 2, '#000'); R(c, 0, 194, W, 12, C_.wood); for (let x = 0; x < W; x += 40) R(c, x, 196, 30, 1, '#55402e');
+    R(c, 0, 206, W, 2, '#000'); R(c, 0, 208, W, 32, C_.wood2); for (let x = 20; x < W; x += 60) { R(c, x, 214, 40, 20, C_.wood3); R(c, x + 17, 222, 6, 2, C_.gold); }
+    // бумаги, кружка
+    R(c, 104, 196, 18, 8, '#bdb6a0'); R(c, 106, 198, 12, 1, '#7a7466'); R(c, 106, 200, 10, 1, '#7a7466');
+    box(c, 186, 192, 8, 10, '#8a2c2c'); R(c, 194, 195, 2, 4, '#8a2c2c');
+  } else if (view === 'right') {
+    R(c, 0, 0, W, 30, C_.ceil); R(c, 0, 30, W, 146, C_.wall2);
+    for (let x = 0; x < W; x += 32) R(c, x, 30, 1, 146, '#1c1a24');
+    wallTiles(c, 0, 132, W, 24); R(c, 0, 156, W, 2, C_.trim);
+    for (let y = 176; y < H; y++) { const t = (y - 176) / 64; const sz = 8 + t * 18; const row = Math.floor((y - 176) / (3 + t * 9)); for (let x = -30; x < W + 30; x += sz) R(c, x + (row % 2) * sz / 2, y, sz / 2, 1, row % 2 ? '#26232c' : '#1c1a22'); }
+    const [dx, dy, dw, dh] = OF.rdoor;
+    persp(c, { x: dx, y: dy, w: dw, h: dh, vx: 222, vy: 102, fw: 16, fh: 28, frames: [0.3, 0.6], cols: 4, bandC: '#2a3040' });
+    R(c, dx - 5, dy - 5, dw + 10, 5, C_.wood2); R(c, dx - 5, dy, 5, dh, C_.wood2); R(c, dx + dw, dy, 5, dh, C_.wood2);
+    poster(c, 40, 56, 40, 52, 2);
+    box(c, 110, 70, 24, 30, '#c8c0a8'); text('!', 122, 78, '#a83a3a', { align: 'center', sh: false, c });
+    // угол стола
+    poly(c, [[0, 196], [130, 196], [104, 216], [0, 216]], C_.wood); poly(c, [[0, 216], [104, 216], [104, 240], [0, 240]], C_.wood2);
+    line(c, 0, 195, 130, 195, '#000'); line(c, 130, 196, 104, 216, '#000'); R(c, 104, 216, 2, 24, '#000');
+    R(c, 20, 200, 20, 8, '#bdb6a0'); box(c, 60, 196, 10, 12, '#3a6a4a');
+  } else {
+    R(c, 0, 0, W, 30, C_.ceil); R(c, 0, 30, W, 150, C_.wall);
+    for (let x = 0; x < W; x += 32) R(c, x, 30, 1, 150, C_.wall2);
+    wallTiles(c, 0, 160, W, 18); R(c, 0, 178, W, 2, C_.trim);
+    for (let y = 180; y < H; y++) { const t = (y - 180) / 60; const sz = 8 + t * 18; const row = Math.floor((y - 180) / (3 + t * 9)); for (let x = -30; x < W + 30; x += sz) R(c, x + (row % 2) * sz / 2, y, sz / 2, 1, row % 2 ? '#26232c' : '#1c1a22'); }
+    const [vx, vy, vw, vh] = OF.bvent;
+    box(c, vx - 8, vy - 8, vw + 16, vh + 16, C_.metal2); R(c, vx - 7, vy - 7, vw + 14, 2, C_.metal);
+    R(c, vx, vy, vw, vh, '#040405');
+    for (const [bx, by] of [[vx - 5, vy - 5], [vx + vw + 2, vy - 5], [vx - 5, vy + vh + 2], [vx + vw + 2, vy + vh + 2]]) R(c, bx, by, 3, 3, C_.metal3);
+    // шокер
+    const [sx, sy, sw, sh] = OF.shock;
+    box(c, sx - 3, sy - 3, sw + 6, sh + 6, '#c8a020');
+    for (let i = 0; i < sw + 4; i += 6) R(c, sx - 2 + i, sy - 2, 3, 2, '#111');
+    box(c, sx, sy, sw, sh, '#2a2a30'); line(c, sx + sw / 2, sy + sh + 3, sx + sw / 2, 180, '#111');
+    box(c, 30, 60, 36, 44, '#c8c0a8'); R(c, 34, 66, 28, 2, '#7a7466'); R(c, 34, 72, 22, 2, '#7a7466'); R(c, 34, 78, 26, 2, '#7a7466');
+  }
+}
+function buildOffice() { for (const v of ['front', 'right', 'back']) { const [c, x] = mk(W, H); drawOfficeBG(v, x); OFFBG[v] = c; } }
+// Решётка вентиляции поверх содержимого
+function grill(c, r, closed, slats) {
+  const [x, y, w, h] = r;
+  if (closed) { R(c, x, y, w, h, '#4a4e58'); for (let yy = y + 3; yy < y + h; yy += 6) R(c, x, yy, w, 1, '#30333c'); R(c, x, y, w, 2, '#6a6e7a'); return; }
+  for (let yy = y + 2; yy < y + h; yy += slats) { R(c, x, yy, w, 2, C_.metal2); R(c, x, yy, w, 1, C_.metal); }
+}
+function drawFan(c, on, t) {
+  const [x, y] = OF.fan; const cx = x + 22, cy = y + 22;
+  R(c, cx - 3, cy + 18, 6, 14, C_.metal3); box(c, cx - 14, y + 52, 28, 7, C_.metal2);
+  circ(c, cx, cy, 21, '#000'); circ(c, cx, cy, 20, '#3a3e48'); circ(c, cx, cy, 18, '#1a1c22');
+  const a = on ? t * 40 : 0.3;
+  for (let i = 0; i < 3; i++) { const an = a + i * 2.094; for (let r = 4; r < 17; r++) { const px = cx + Math.cos(an) * r, py = cy + Math.sin(an) * r; R(c, px - 2, py - 2, 4, 4, on ? '#7a8090' : '#5a5f6a'); } }
+  circ(c, cx, cy, 4, '#a8acb8');
+  for (let i = -20; i <= 20; i += 5) R(c, cx + i, cy - 20, 1, 40, 'rgba(160,165,180,0.35)');
+  R(c, cx - 10, y + 54, 4, 3, on ? '#4ad04a' : '#d04a4a');
+}
+function drawFlashlightItem(c, x, y) { R(c, x, y + 1, 22, 8, '#000'); R(c, x + 1, y + 2, 20, 6, '#3a3e48'); R(c, x + 20, y, 9, 10, '#000'); R(c, x + 21, y + 1, 7, 8, '#6a6e7a'); R(c, x + 26, y + 2, 2, 6, '#f0e8a0'); R(c, x + 6, y + 3, 4, 2, '#c83a3a'); }
+function drawBatteries(c, n) { const [x, y] = OF.batt; for (let i = 0; i < n; i++) { R(c, x + i * 9, y + 2, 8, 12, '#000'); R(c, x + i * 9 + 1, y + 3, 6, 10, '#c8a020'); R(c, x + i * 9 + 1, y + 3, 6, 3, '#2a2a30'); R(c, x + i * 9 + 3, y + 1, 2, 2, '#888'); } }
+function drawPhone(c, blink) {
+  const [x, y] = OF.phone; R(c, x, y + 3, 26, 10, '#000'); R(c, x + 1, y + 4, 24, 8, blink ? '#e02020' : '#801818');
+  R(c, x - 1, y, 28, 5, '#000'); R(c, x, y + 1, 26, 3, blink ? '#ff4040' : '#a02020'); R(c, x + 10, y + 6, 6, 4, '#300');
+}
+function drawNote(c, x, y) { R(c, x, y, 12, 10, '#000'); R(c, x + 1, y + 1, 10, 8, '#e8e0c0'); R(c, x + 2, y + 3, 7, 1, '#7a7060'); R(c, x + 2, y + 5, 6, 1, '#7a7060'); R(c, x + 9, y + 1, 2, 2, '#c03030'); }
+function drawBall(c, x, y) { circ(c, x, y, 7, '#000'); circ(c, x, y, 6, '#f496aa'); R(c, x - 3, y - 4, 3, 2, '#fff'); R(c, x - 6, y, 13, 1, '#c8507a'); }
+// ================= ЛОГИКА НОЧИ =================
+let G = null, lastSpec = null;
+const NIGHT_LEN = 390, HOUR_LEN = 65;
+const PATHS = {
+  scony: ['1', '2C', '5', '6', 'R'],
+  emoris: ['1', '2B', '4', 'F'],
+  kaijiL: ['1', '3B', 'V1', 'V2', 'LV'],
+  kaijiB: ['1', '6', 'V3', 'V4', 'BV']
+};
+const THIEF_PATHS = [['2B', '4', 'F'], ['2B', '2C', '5', '6', 'R'], ['2B', '2A', '3A', '3B', 'V1', 'V2', 'LV'], ['2B', '2C', '5', '6', 'V3', 'V4', 'BV']];
+const LOCVOL = { '1': 0.12, '2A': 0.2, '2B': 0.22, '2C': 0.22, '3A': 0.18, '3B': 0.25, '4': 0.55, '5': 0.45, '6': 0.7, 'F': 1, 'R': 1, 'V1': 0.35, 'V2': 0.65, 'V3': 0.35, 'V4': 0.65, 'LV': 1, 'BV': 1 };
+const LOCPAN = { '1': 0, '2A': -0.4, '2B': 0, '2C': 0.4, '3A': -0.7, '3B': -0.8, '4': 0, '5': 0.6, '6': 0.85, 'F': 0, 'R': 0.9, 'V1': -0.6, 'V2': -0.8, 'V3': 0.6, 'V4': 0.2, 'LV': -0.9, 'BV': 0 };
+const DOORS = ['F', 'R', 'LV', 'BV'];
+const GOLDIE_INTERVAL = 6;
+const VIEWS = ['front', 'right', 'back'];
+const NOTE_SPOTS = {
+  front: [[262, 86], [96, 178], [126, 197], [40, 176], [100, 38], [208, 38]],
+  right: [[40, 112], [120, 112], [70, 205], [270, 196], [150, 40]],
+  back: [[30, 110], [60, 192], [252, 172], [290, 70], [140, 190]]
+};
+const roll = lv => lv > 0 && irnd(1, 20) <= lv;
+
+function newNight(spec) {
+  const n = spec.night || 0;
+  let lv;
+  if (spec.mode === 'normal') { const a = NIGHT_AI[n]; lv = { scony: a[0], emoris: a[1], kaiji: a[2], spime: a[3], goldie: 0 }; }
+  else if (spec.mode === 'custom') lv = { scony: spec.lv[0], emoris: spec.lv[1], kaiji: spec.lv[2], spime: spec.lv[3], goldie: spec.lv[4] };
+  else lv = { scony: 0, emoris: 0, kaiji: 0, spime: 0, goldie: 0 };
+  const g = {
+    spec, mode: spec.mode, night: n, lv,
+    stall: spec.mode === 'normal' ? n >= 5 : spec.mode === 'custom' ? !!spec.stall : false,
+    need: n === 6 ? 4 : 3,
+    t: 0, hour: 0, power: 100, temp: 60, fan: true, stallT: rnd(35, 80),
+    light: true, cams: false, cam: '1', camTab: 'rooms', ventClosed: false, camFlash: 0,
+    view: 'front', turn: null, hasFlash: spec.mode === 'secret', flashCharge: 100, batts: 2, flashing: false, fx: 160, fy: 110,
+    shockCD: 0, shockFx: 0, msg: null, noteOpen: null, notes: [], paused: false, dead: false, won: false,
+    call: null, police: null, powerOut: null, edgeT: 0, edgeLock: false, ringT: 0,
+    sc: { loc: '1', acc: 0, doorT: 0, darkT: 0 },
+    em: { loc: '1', acc: 0, doorT: 0, flashT: 0 },
+    ka: { loc: '1', acc: 0, path: null, ventT: 0, closedT: 0, laughT: 0 },
+    sp: { st: 'idle', acc: 0, t: 0, lightT: 0, darkT: 0 },
+    go: { st: 'idle', acc: 0, t: 0, side: null },
+    th: null, thiefT: null, hand: { charge: 100, cd: 0 }, noiseLog: [], lure: null,
+    six: null, policeT: null, flick: 0
+  };
+  if (spec.mode === 'normal' && n >= 1 && n <= 6) {
+    const ids = [2 * n - 1, 2 * n].filter(i => !S.notes[i - 1]);
+    const vs = VIEWS.slice().sort(() => Math.random() - 0.5);
+    ids.forEach((id, i) => { const v = vs[i % 3]; const [x, y] = pick(NOTE_SPOTS[v]); g.notes.push({ id, view: v, x, y }); });
+  }
+  if (spec.mode === 'normal' && n >= 1 && n <= 4) g.call = mkCall(TXT_CALL(n), 'dilson', true);
+  if (spec.mode === 'secret') g.call = mkCall(TXT_CALL('secret'), 'dilson', true, true);
+  return g;
+}
+function TXT_CALL(k) { return k; }
+function mkCall(kind, who, ring, choice) { return { kind, who, st: ring ? 'ring' : 'talk', t: 0, li: 0, ch: 0, wait: 0, choice: !!choice, beepN: 0 }; }
+function callLines(c) { return L().calls[c.kind]; }
+
+function startNight(spec) {
+  lastSpec = spec; G = newNight(spec); setScene('card');
+}
+function hourNow() { return Math.min(5, Math.floor(G.t / HOUR_LEN)); }
+function msg(t) { G.msg = { text: t, t: 2.2 }; }
+
+// ---------- Действия игрока ----------
+function toggleLight() {
+  if (G.powerOut) { SFX.click(); return; }
+  G.light = !G.light; SFX.light(G.light);
+  if (!G.light && G.cams) closeCams();
+}
+function openCams() {
+  if (G.powerOut || G.turn) return;
+  if (!G.light) { msg(tr('noLight')); SFX.click2(); return; }
+  G.cams = true; G.camFlash = 0.15; SFX.camSwitch();
+}
+function closeCams() { G.cams = false; SFX.click(); }
+function toggleCams() { G.cams ? closeCams() : openCams(); }
+function toggleVent() { if (G.powerOut) return; G.ventClosed = !G.ventClosed; SFX.clank(); }
+function toggleFan() {
+  if (G.powerOut) { SFX.click(); return; }
+  G.fan = !G.fan; SFX.click2(); if (G.fan) G.stallT = rnd(35, 80);
+}
+function toggleFlashItem() { if (G.cams) return; G.hasFlash = !G.hasFlash; SFX.click2(); }
+function changeBattery() {
+  if (G.batts > 0 && G.flashCharge < 100) { G.batts--; G.flashCharge = 100; SFX.pickup(); }
+  else { msg(tr('noBatt')); SFX.click2(); }
+}
+function shock() {
+  if (G.cams || G.view !== 'back' || G.turn || G.powerOut || G.shockCD > 0) return;
+  G.power = Math.max(0, G.power - 5.5); G.shockCD = 1.4; G.shockFx = 0.35; SFX.zap();
+  if (G.ka.loc === 'BV') { G.ka.loc = 'V3'; G.ka.ventT = 0; SFX.crawl(0.6, 0.3); }
+  if (G.th && G.th.st === 'door' && G.th.loc === 'BV') thiefCorrect();
+}
+function handShock() {
+  const h = G.hand;
+  if (h.cd > 0 || h.charge < 3) { SFX.click2(); return; }
+  h.charge -= 3; h.cd = 10; SFX.handzap(); G.shockFx = 0.25;
+  if (G.th && G.th.st === 'office') { thiefTo('2B'); G.th.acc = 0; SFX.step(0.5, 0); }
+}
+function turn(dir) {
+  if (G.cams || G.turn || G.dead) return;
+  const i = VIEWS.indexOf(G.view); const to = VIEWS[(i + dir + 3) % 3];
+  G.turn = { from: G.view, to, dir, t: 0 }; G.view = to; SFX.click();
+}
+function noiseLure() {
+  if (G.mode !== 'secret' || !G.cams) return;
+  pick([SFX.giggle, SFX.coin, SFX.tray, SFX.musicbox])();
+  const now = G.t + (G.six ? G.six.t : 0);
+  G.noiseLog = G.noiseLog.filter(x => now - x < 20); G.noiseLog.push(now);
+  if (G.noiseLog.length > 3) return;
+  if (G.th && G.th.st !== 'office') G.lure = { t: 1.2, cam: G.cam };
+}
+function callPolice() {
+  if (!G.six || G.police) return;
+  G.police = mkCall('police', 'clyde', false); SFX.pickup(); G.policeT = 60;
+}
+function acceptCall() { const c = G.call; if (c && c.st === 'ring') { c.st = 'talk'; c.t = 0; SFX.pickup(); } }
+function declineCall() {
+  const c = G.call; if (c && c.st === 'ring') { c.st = 'done'; SFX.hangup(); if (c.choice) stayChoice(); }
+}
+function stayChoice() { if (G.call) G.call.st = 'done'; G.thiefT = 18; }
+function leaveChoice() { stopNightAudio(); setScene('badEnd'); }
+
+// ---------- Смерть / победа ----------
+function kill(who, reason) {
+  if (G.dead || G.won) return;
+  if (G.mode === 'secret') { who = 'thief'; reason = null; }
+  G.dead = true; G.cams = false;
+  stopNightAudio();
+  setScene('scream', who, reason);
+}
+function win() {
+  if (G.dead || G.won) return;
+  G.won = true; stopNightAudio();
+  const sp = G.spec;
+  if (sp.mode === 'normal') {
+    if (sp.night === 5) S.beat5 = true;
+    if (sp.night === 6) S.beat6 = true;
+    S.night = Math.max(S.night, Math.min(6, sp.night + 1));
+  } else if (sp.mode === 'custom') {
+    if (sp.lv[0] >= 20 && sp.lv[1] >= 20 && sp.lv[2] >= 20 && sp.lv[3] >= 20) S.beat2020 = true;
+  }
+  save();
+  setScene('sixam');
+}
+function stopNightAudio() { loopStop('fan'); loopStop('drone'); }
+
+// ---------- Вор ----------
+function thiefTo(loc) {
+  const th = G.th; th.loc = loc; th.st = 'roam'; th.doorT = 0; th.flashT = 0; th.waitT = 0;
+  const c = THIEF_PATHS.filter(p => p.indexOf(loc) >= 0 && p.indexOf(loc) < p.length - 1);
+  th.path = c.length ? pick(c) : null; th.idx = th.path ? th.path.indexOf(loc) : 0;
+}
+function thiefSound(loc) { if (loc[0] === 'V' || loc === 'LV' || loc === 'BV') SFX.crawl(LOCVOL[loc], LOCPAN[loc]); else SFX.step(LOCVOL[loc], LOCPAN[loc]); }
+function thiefStep() {
+  const th = G.th;
+  if (!th.path) { if (th.loc === '2B') { th.path = pick(THIEF_PATHS); th.idx = 0; } else { th.loc = '2B'; thiefSound('2B'); return; } }
+  const next = th.path[th.idx + 1];
+  if (!next) { th.path = null; return; }
+  if (next === 'LV' && G.ventClosed) { thiefTo('2B'); th.path = null; SFX.crawl(0.5, -0.7); return; }
+  th.idx++; th.loc = next; thiefSound(next);
+  if (DOORS.includes(next)) { th.st = 'door'; th.doorT = 0; th.flashT = 0; th.waitT = 0; }
+  if (th.idx >= th.path.length - 1 && !DOORS.includes(next)) th.path = null;
+}
+function thiefCorrect() {
+  const th = G.th; th.st = 'office'; th.loc = 'O'; th.officeT = 0;
+  G.cams = false; G.turn = null; G.view = 'front';
+  if (!G.powerOut) G.light = Math.random() < 0.5;
+  SFX.sting();
+}
+function updateThief(dt, hr) {
+  if (G.thiefT !== null) { G.thiefT -= dt; if (G.thiefT <= 0) { G.thiefT = null; SFX.slam(); G.th = { loc: '2B', path: null, idx: 0, acc: 0, st: 'roam', doorT: 0, flashT: 0, waitT: 0, officeT: 0 }; } }
+  const th = G.th; if (!th) return;
+  if (G.lure) { G.lure.t -= dt; if (G.lure.t <= 0) { if (th.st !== 'office') { thiefTo(G.lure.cam); thiefSound(G.lure.cam); } G.lure = null; } }
+  if (th.st === 'roam') {
+    th.acc += dt; const iv = 3.6 - 0.15 * hr;
+    if (th.acc >= iv) { th.acc -= iv; if (Math.random() < 0.55 + 0.08 * hr) thiefStep(); }
+  } else if (th.st === 'door') {
+    if (th.loc === 'F') {
+      if (flashOnDoor()) { th.flashT += dt; if (th.flashT >= 1.4) thiefCorrect(); }
+      else { th.doorT += dt; if (th.doorT >= (hr >= 5 ? 3.5 : 6)) kill('thief'); }
+    } else if (th.loc === 'R') {
+      if (G.flashing && G.view === 'right' && !G.turn) { kill('thief'); return; }
+      th.waitT += dt; if (th.waitT >= 3.5) thiefCorrect();
+    } else if (th.loc === 'LV') {
+      if (G.ventClosed) thiefCorrect();
+      else { th.doorT += dt; if (th.doorT >= 3) kill('thief'); }
+    } else if (th.loc === 'BV') {
+      th.doorT += dt; if (th.doorT >= 3) kill('thief');
+    }
+  } else if (th.st === 'office') {
+    th.officeT += dt; if (th.officeT >= 3) kill('thief');
+  }
+}
+// ---------- Фонарь ----------
+function flashDefault() { return G.view === 'front' ? [160, 112] : G.view === 'right' ? [214, 108] : [160, 108]; }
+function flashOnDoor() {
+  if (!G.flashing || G.view !== 'front' || G.turn) return false;
+  const [x, y, w, h] = OF.door; return G.fx > x - 24 && G.fx < x + w + 24 && G.fy > y - 20 && G.fy < y + h + 20;
+}
+let mobFlash = false;
+
+// ---------- Главный апдейт ночи ----------
+function updateNight(dt) {
+  if (G.paused || G.noteOpen || G.dead || G.won) return;
+  if (G.six) { G.six.t += dt; } else G.t += dt;
+  const hr = G.six ? 5 : hourNow(); G.hour = G.six ? 6 : hr;
+  if (G.mode !== 'secret' && G.t >= NIGHT_LEN) { win(); return; }
+  if (G.mode === 'secret' && !G.six && G.t >= NIGHT_LEN) { G.t = NIGHT_LEN; G.six = { t: 0 }; SFX.bell(); }
+  if (G.policeT !== null) { G.policeT -= dt; if (G.policeT <= 0) { G.won = true; stopNightAudio(); S.trueEnd = true; save(); setScene('trueEnd'); return; } }
+  // таймеры
+  if (G.msg) { G.msg.t -= dt; if (G.msg.t <= 0) G.msg = null; }
+  G.shockCD = Math.max(0, G.shockCD - dt); G.shockFx = Math.max(0, G.shockFx - dt); G.camFlash = Math.max(0, G.camFlash - dt);
+  G.hand.cd = Math.max(0, G.hand.cd - dt);
+  if (G.turn) { G.turn.t += dt; if (G.turn.t >= 0.22) G.turn = null; }
+  // поворот мышью у края
+  if (mouse.type === 'mouse' && mouse.inside && !G.cams && !G.turn) {
+    const edge = mouse.x < 14 ? -1 : mouse.x > W - 15 ? 1 : 0;
+    if (edge) { G.edgeT += dt; if (G.edgeT > 0.25 && !G.edgeLock) { G.edgeLock = true; turn(edge); } }
+    else { G.edgeT = 0; G.edgeLock = false; }
+  }
+  // энергия
+  if (!G.powerOut) {
+    let use = (G.cams ? 0.24 : 0) + (G.ventClosed ? 0.2 : 0);
+    if (G.mode === 'secret') use /= 2.5;
+    G.power -= use * dt;
+    if (G.power <= 0) {
+      G.power = 0; G.powerOut = { t: 0, killAt: rnd(4, 9) };
+      G.light = false; G.cams = false; G.ventClosed = false; G.fan = false; SFX.powerDown();
+    }
+  } else { G.powerOut.t += dt; if (G.powerOut.t >= G.powerOut.killAt) { kill('scony', 'scony-power'); return; } }
+  // температура и вентилятор
+  if (G.fan) { G.temp = Math.max(60, G.temp - 0.9 * dt); if (G.stall) { G.stallT -= dt; if (G.stallT <= 0) { G.fan = false; SFX.fanStall(); msg(tr('fanOff')); } } }
+  else G.temp += 1.4 * dt;
+  if (G.temp >= 120) { kill('kaiji', 'kaiji-heat'); return; }
+  loopVol('fan', G.fan ? 0.1 : 0);
+  // фонарь
+  const wantFlash = G.mode === 'secret' ? (mouse.down || mobFlash) : (keys.KeyF || mouse.down || mobFlash);
+  G.flashing = !!(G.hasFlash && wantFlash && G.flashCharge > 0 && !G.cams && !G.turn && !G.noteOpen);
+  if (G.flashing) {
+    G.flashCharge = Math.max(0, G.flashCharge - 1.7 * dt);
+    if (mouse.type === 'mouse' && mouse.inside && !mobFlash) { G.fx = clamp(mouse.x, 0, W); G.fy = clamp(mouse.y, 0, H); }
+    else[G.fx, G.fy] = flashDefault();
+  }
+  // звонки
+  updateCall(G.call, dt); updateCall(G.police, dt);
+  if (G.powerOut) return; // без энергии все замирают, кроме Скони у двери
+  if (G.mode === 'secret') { updateThief(dt, hr); return; }
+  updateAnim(dt, hr);
+}
+function updateCall(c, dt) {
+  if (!c || c.st === 'done' || c.st === 'choice') return;
+  c.t += dt;
+  if (c.st === 'ring') {
+    G.ringT -= dt; if (G.ringT <= 0) { SFX.ring(); G.ringT = 2.2; }
+    if (c.t >= 14) { c.st = 'done'; if (c.choice) stayChoice(); }
+    return;
+  }
+  const lines = callLines(c); const s = lines[c.li];
+  const before = Math.floor(c.ch);
+  c.ch = Math.min(s.length, c.ch + dt * 30);
+  if (Math.floor(c.ch) > before && Math.floor(c.ch) % 2 === 0 && s[Math.floor(c.ch) - 1] !== ' ') SFX.beep(c.who === 'clyde' ? rnd(260, 330) : rnd(150, 220));
+  if (c.ch >= s.length) {
+    c.wait += dt;
+    if (c.wait >= 1.3 + s.length * 0.028) {
+      c.li++; c.ch = 0; c.wait = 0;
+      if (c.li >= lines.length) { SFX.hangup(); c.st = c.choice ? 'choice' : 'done'; c.li = lines.length - 1; }
+    }
+  }
+}
+function updateAnim(dt, hr) {
+  const lv = G.lv;
+  // --- Скони ---
+  const sc = G.sc;
+  if (lv.scony > 0 && sc.loc !== 'R') {
+    sc.acc += dt; if (sc.acc >= 4.97) { sc.acc -= 4.97; if (roll(lv.scony + hr)) { const p = PATHS.scony; sc.loc = p[p.indexOf(sc.loc) + 1]; SFX.step(LOCVOL[sc.loc], LOCPAN[sc.loc]); sc.doorT = 0; sc.darkT = 0; } }
+  }
+  if (sc.loc === 'R') {
+    if (G.flashing && G.view === 'right' && !G.turn) { kill('scony', 'scony-flash'); return; }
+    if (G.light) { sc.doorT += dt; sc.darkT = 0; if (sc.doorT >= Math.max(10, 15 - 0.25 * lv.scony)) { kill('scony', 'scony-right'); return; } }
+    else { sc.darkT += dt; if (sc.darkT >= G.need) { sc.loc = '2C'; sc.doorT = 0; sc.darkT = 0; sc.acc = 0; SFX.step(0.35, 0.6); } }
+  }
+  // --- Эмори ---
+  const em = G.em;
+  if (lv.emoris > 0 && em.loc !== 'F') {
+    em.acc += dt; if (em.acc >= 5.3) { em.acc -= 5.3; if (roll(lv.emoris)) { const p = PATHS.emoris; em.loc = p[p.indexOf(em.loc) + 1]; SFX.drum(LOCVOL[em.loc], LOCPAN[em.loc]); em.doorT = 0; em.flashT = 0; } }
+  }
+  if (em.loc === 'F') {
+    if (flashOnDoor()) { em.flashT += dt; if (em.flashT >= 1.1) { em.loc = '2B'; em.acc = 0; SFX.drum(0.25, 0); } }
+    else { em.doorT += dt; if (em.doorT >= Math.max(5, 11 - 0.25 * lv.emoris)) { kill('emoris', 'emoris-front'); return; } }
+  }
+  // --- Кайджи ---
+  const ka = G.ka;
+  if (lv.kaiji > 0 && ka.loc !== 'LV' && ka.loc !== 'BV') {
+    ka.acc += dt;
+    if (ka.acc >= 4.6) {
+      ka.acc -= 4.6;
+      if (roll(lv.kaiji)) {
+        if (ka.loc === '1') ka.path = Math.random() < 0.5 ? PATHS.kaijiL : PATHS.kaijiB;
+        ka.loc = ka.path[ka.path.indexOf(ka.loc) + 1];
+        if (ka.loc === 'LV' || ka.loc === 'BV') { SFX.laugh(1, LOCPAN[ka.loc]); ka.ventT = 0; ka.closedT = 0; ka.laughT = 1.6; }
+        else if (ka.loc[0] === 'V') SFX.crawl(LOCVOL[ka.loc], LOCPAN[ka.loc]);
+        else SFX.step(LOCVOL[ka.loc] * 0.7, LOCPAN[ka.loc]);
+      }
+    }
+  }
+  if (ka.loc === 'LV' || ka.loc === 'BV') {
+    ka.laughT -= dt; if (ka.laughT <= 0) { ka.laughT = 99; SFX.laugh(0.6, LOCPAN[ka.loc]); }
+    if (ka.loc === 'LV' && G.ventClosed) { ka.closedT += dt; if (ka.closedT >= 0.5) { ka.loc = 'V1'; ka.acc = 0; SFX.crawl(0.4, -0.6); } }
+    else { ka.ventT += dt; if (ka.ventT >= 3.2) { kill('kaiji', ka.loc === 'LV' ? 'kaiji-vent' : 'kaiji-back'); return; } }
+  }
+  // --- Спайм ---
+  const sp = G.sp;
+  if (sp.st === 'idle' && lv.spime > 0) { sp.acc += dt; if (sp.acc >= 7.1) { sp.acc -= 7.1; if (roll(lv.spime)) { sp.st = 'string'; sp.t = 1; SFX.string(); } } }
+  else if (sp.st === 'string') { sp.t -= dt; if (sp.t <= 0) { sp.st = 'office'; sp.lightT = 0; sp.darkT = 0; } }
+  else if (sp.st === 'office') {
+    if (G.light) { sp.lightT += dt; sp.darkT = 0; if (sp.lightT >= 6) { kill('spime', 'spime-office'); return; } }
+    else { sp.darkT += dt; if (sp.darkT >= G.need) { sp.st = 'cd'; sp.t = 18; } }
+  } else if (sp.st === 'cd') { sp.t -= dt; if (sp.t <= 0) sp.st = 'idle'; }
+  // --- Голди ---
+  const go = G.go;
+  if (go.st === 'idle' && lv.goldie > 0) { go.acc += dt; if (go.acc >= GOLDIE_INTERVAL) { go.acc -= GOLDIE_INTERVAL; if (roll(lv.goldie)) { go.st = 'ball'; go.side = Math.random() < 0.5 ? 'front' : 'right'; go.t = 0; SFX.ball(); } } }
+  else if (go.st === 'ball') { go.t += dt; if (go.t >= Math.max(3, 5.5 - 0.12 * lv.goldie)) { kill('goldie', 'goldie-ball'); return; } }
+  else if (go.st === 'cd') { go.t -= dt; if (go.t <= 0) go.st = 'idle'; }
+}
+function repelGoldie() { const go = G.go; go.st = 'cd'; go.t = Math.max(5, 12 - 0.3 * G.lv.goldie); go.acc = 0; SFX.ballPick(); SFX.step(0.4, go.side === 'right' ? 0.7 : 0); }
+function goldieLoc() { return G.go.st === 'ball' ? (G.go.side === 'front' ? '4' : '6') : '3A'; }
+// ================= ОТРИСОВКА НОЧИ =================
+const [VB1, VX1] = mk(W, H), [VB2, VX2] = mk(W, H), [OV, OX] = mk(W, H);
+const OPENINGS = { front: [OF.door, OF.vent], right: [OF.rdoor], back: [OF.bvent] };
+function viewChars(view) {
+  const L_ = [];
+  const th = G.th;
+  if (view === 'front') {
+    if (G.em.loc === 'F') L_.push({ n: 'emoris', x: 160, y: 171, sc: 3, clip: OF.door });
+    if (th && th.loc === 'F') L_.push({ n: 'thief', x: 160, y: 171, sc: 3, clip: OF.door });
+    if (G.powerOut && G.powerOut.t > 1.2 && G.mode !== 'secret') L_.push({ n: 'scony', x: 160, y: 171, sc: 3, clip: OF.door, blink: true });
+    if (G.ka.loc === 'LV' && !G.ventClosed) L_.push({ n: 'kaiji_vent', x: 54, y: 158, sc: 2, clip: OF.vent, vent: 1 });
+    if (th && th.loc === 'LV' && !G.ventClosed) L_.push({ n: 'thief_head', x: 54, y: 160, sc: 2, clip: OF.vent, vent: 1 });
+    if (G.sp.st === 'office') L_.push({ n: 'spime', x: 226, y: 214, sc: 3, office: 1 });
+    if (th && th.st === 'office') L_.push({ n: 'thief', x: 160, y: 244, sc: 5, office: 1 });
+  } else if (view === 'right') {
+    if (G.sc.loc === 'R') L_.push({ n: 'scony', x: 214, y: 175, sc: 3, clip: OF.rdoor });
+    if (th && th.loc === 'R') L_.push({ n: 'thief', x: 214, y: 175, sc: 3, clip: OF.rdoor });
+  } else {
+    if (G.ka.loc === 'BV') L_.push({ n: 'kaiji_vent', x: 160, y: 146, sc: 4, clip: OF.bvent, vent: 1 });
+    if (th && th.loc === 'BV') L_.push({ n: 'thief_head', x: 160, y: 150, sc: 4, clip: OF.bvent, vent: 1 });
+  }
+  return L_;
+}
+function composeView(view, c, active) {
+  c.drawImage(OFFBG[view], 0, 0);
+  const chars = viewChars(view);
+  for (const ch of chars) if (ch.clip) { c.save(); c.beginPath(); c.rect(...ch.clip); c.clip(); ch.box = spr(c, ch.n, ch.x, ch.y, ch.sc); c.restore(); }
+  if (view === 'front') {
+    grill(c, OF.vent, G.ventClosed, 7);
+    if (!G.hasFlash) drawFlashlightItem(c, OF.flash[0], OF.flash[1]);
+    drawBatteries(c, G.batts);
+    spr(c, 'plush', 218, 205, 2);
+    drawFan(c, G.fan, G.t);
+    if (G.mode === 'secret') drawPhone(c, G.six && !G.police && Math.floor(G.six.t * 3) % 2 === 0);
+  } else if (view === 'back') {
+    grill(c, OF.bvent, false, 8);
+    const [sx, sy, sw, sh] = OF.shock;
+    circ(c, sx + sw / 2, sy + sh / 2, 9, '#000'); circ(c, sx + sw / 2, sy + sh / 2, 8, G.shockCD > 0 ? '#6a1a1a' : '#d02a2a'); R(c, sx + sw / 2 - 4, sy + sh / 2 - 5, 3, 2, '#ff8080');
+    text('Q', sx + sw / 2, sy + sh + 6, '#c8a020', { align: 'center', c });
+  }
+  if (G.go.st === 'ball' && G.go.side === view) { const [bx, by] = view === 'front' ? [160, 184] : [214, 192]; drawBall(c, bx, by); }
+  for (const n of G.notes) if (n.view === view) drawNote(c, n.x, n.y);
+  // ---- темнота ----
+  OX.clearRect(0, 0, W, H);
+  const lit = G.light && !G.powerOut;
+  if (lit) {
+    OX.fillStyle = '#000'; for (const r of OPENINGS[view]) OX.fillRect(...r);
+    if (S.fx === 2 && G.flick > 0) { OX.fillStyle = 'rgba(0,0,0,0.35)'; OX.fillRect(0, 0, W, H); }
+  } else {
+    OX.fillStyle = 'rgba(0,0,6,0.89)'; OX.fillRect(0, 0, W, H);
+    OX.fillStyle = 'rgba(0,0,0,0.8)'; for (const r of OPENINGS[view]) OX.fillRect(...r);
+  }
+  let fl = null;
+  if (active && G.flashing) {
+    fl = [Math.round(G.fx), Math.round(G.fy)];
+    OX.globalCompositeOperation = 'destination-out';
+    circ(OX, fl[0], fl[1], 44, 'rgba(0,0,0,0.45)'); circ(OX, fl[0], fl[1], 36, 'rgba(0,0,0,1)');
+    OX.globalCompositeOperation = 'source-over';
+  }
+  c.drawImage(OV, 0, 0);
+  // персонажи в самом офисе — поверх темноты
+  for (const ch of chars) if (!ch.clip) {
+    ch.box = spr(c, ch.n, ch.x, ch.y, ch.sc, lit ? 'n' : 'd');
+    if (!lit && fl) { c.save(); c.beginPath(); c.arc(fl[0], fl[1], 36, 0, 7); c.clip(); spr(c, ch.n, ch.x, ch.y, ch.sc); c.restore(); }
+  }
+  if (fl) { circ(c, fl[0], fl[1], 36, 'rgba(255,236,170,0.07)'); }
+  // светящиеся глаза в темноте
+  for (const ch of chars) {
+    if (!ch.clip) continue;
+    if (fl && ch.box) { const cx = ch.box[0] + ch.box[2] / 2, cy = ch.box[1] + ch.box[3] * 0.25; if (Math.hypot(cx - fl[0], cy - fl[1]) < 40) continue; }
+    if (ch.blink && Math.floor(G.powerOut.t * 2.5) % 3 === 0) continue;
+    if (ch.clip) { c.save(); c.beginPath(); c.rect(...ch.clip); c.clip(); }
+    spr(c, ch.n, ch.x, ch.y, ch.sc, 'e');
+    if (ch.clip) c.restore();
+    if (ch.vent && view === 'front') grill(c, OF.vent, false, 7);
+  }
+  if (view === 'back' && G.shockFx > 0 && active) { c.fillStyle = 'rgba(150,200,255,' + (G.shockFx * 1.5).toFixed(2) + ')'; c.fillRect(...OF.bvent); for (let i = 0; i < 6; i++) line(c, rnd(92, 228), rnd(62, 154), rnd(92, 228), rnd(62, 154), '#e0f0ff'); }
+}
+function drawOffice() {
+  if (S.fx === 2 && G.light && !G.powerOut) { G.flick = G.flick > 0 ? G.flick - 1 : (Math.random() < 0.006 ? irnd(2, 6) : 0); }
+  if (G.turn) {
+    const p = Math.min(1, G.turn.t / 0.22), e = p * p * (3 - 2 * p), off = Math.round(e * W) * G.turn.dir;
+    composeView(G.turn.from, VX1, false); composeView(G.turn.to, VX2, false);
+    ctx.drawImage(VB1, -off, 0); ctx.drawImage(VB2, W * G.turn.dir - off, 0);
+  } else { composeView(G.view, VX1, true); ctx.drawImage(VB1, 0, 0); }
+  if (G.shockFx > 0 && G.mode === 'secret' && !G.turn && G.view === 'front' && G.hand.cd > 9.6) { ctx.fillStyle = 'rgba(160,210,255,0.35)'; ctx.fillRect(0, 0, W, H); }
+}
+// ---------- Камеры ----------
+const MAPX = 198, MAPY = 142;
+const ROOM_BTN = { '1': [44, 0, 30, 16], '2A': [4, 21, 30, 16], '2B': [44, 21, 30, 16], '2C': [84, 21, 30, 16], '3A': [0, 44, 26, 16], '3B': [0, 64, 26, 16], '4': [46, 44, 26, 16], '5': [88, 44, 26, 16], '6': [88, 66, 28, 16] };
+const VENT_BTN = { 'V1': [0, 22, 26, 16], 'V2': [8, 44, 28, 16], 'V3': [88, 30, 28, 16], 'V4': [46, 44, 26, 16] };
+const TAB_R = [MAPX, MAPY - 18, 44, 14], TAB_V = [MAPX + 46, MAPY - 18, 44, 14], DAMP = [6, 222, 124, 14], NOISE = [6, 204, 70, 14];
+const CAMSLOT = {
+  '1': { kaiji: [38, 182, 3, 'kaiji'], emoris: [98, 182, 3, 'emoris'], scony: [158, 182, 3, 'scony'], spime: [218, 182, 3, 'spime'] },
+  '2A': { thief: [92, 206, 3] },
+  '2B': { emoris: [150, 206, 3, 'emoris'], thief: [96, 210, 3] },
+  '2C': { scony: [150, 208, 3, 'scony_s'], thief: [96, 210, 3] },
+  '3A': { goldie: [104, 204, 3, 'goldie'], thief: [160, 208, 3] },
+  '3B': { kaiji: [120, 206, 3, 'kaiji_s'], thief: [70, 208, 3] },
+  '4': { emoris: [150, 220, 3, 'emoris'], goldie: [140, 204, 2, 'goldie'], thief: [166, 222, 3] },
+  '5': { scony: [120, 224, 3, 'scony_s', true], thief: [160, 222, 3] },
+  '6': { scony: [150, 224, 3, 'scony'], kaiji: [104, 120, 2, 'kaiji_s', true], goldie: [46, 212, 3, 'goldie'], thief: [176, 224, 3] },
+  'V': { kaiji: [160, 160, 4, 'kaiji_vent'], thief: [160, 162, 4, 'thief_head'] }
+};
+function camOccupants(cam) {
+  const o = [];
+  const slot = CAMSLOT[cam[0] === 'V' ? 'V' : cam];
+  const add = k => { const s = slot && slot[k]; if (s) o.push({ n: s[3] || k, x: s[0], y: s[1], sc: s[2], flip: !!s[4] }); };
+  if (G.mode !== 'secret') {
+    if (G.sc.loc === cam) add('scony');
+    if (G.em.loc === cam) add('emoris');
+    if (G.ka.loc === cam) add('kaiji');
+    if (cam === '1' && G.sp.st !== 'office') add('spime');
+    if (G.mode === 'custom' && G.lv.goldie > 0 ? goldieLoc() === cam : cam === '3A') add('goldie');
+  }
+  if (G.th && G.th.loc === cam) add('thief');
+  return o;
+}
+function drawCams() {
+  const cam = G.cam;
+  ctx.drawImage(CAMBG[cam], 0, 0);
+  if (G.mode === 'secret') {
+    if (cam === '3A') { spr(ctx, 'scony_head', 206, 100, 2); spr(ctx, 'emoris_head', 268, 60, 2); spr(ctx, 'kaiji_head', 128, 214, 2); spr(ctx, 'spime_head', 172, 222, 2); }
+    if (cam === '3B') { spr(ctx, 'spime_body', 178, 182, 3); spr(ctx, 'scony_body', 38, 214, 3); spr(ctx, 'emoris_body', 94, 218, 3); spr(ctx, 'kaiji_body', 148, 222, 3); }
+  }
+  for (const o of camOccupants(cam)) spr(ctx, o.n, o.x, o.y, o.sc, 'n', o.flip);
+  // вентиляции темнее
+  if (cam[0] === 'V') { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H); }
+  // виньетка
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6); ctx.fillRect(0, 6, 6, H - 12); ctx.fillRect(W - 6, 6, 6, H - 12);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+  if (G.camFlash > 0) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, Math.round(H * G.camFlash / 0.15)); }
+  // рамка планшета
+  ctx.strokeStyle = '#4a4e58'; ctx.lineWidth = 1; ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
+  // верхняя строка
+  const blink = Math.floor(performance.now() / 600) % 2 === 0;
+  if (blink) circ(ctx, 12, 12, 3, '#e02828');
+  text('REC', 18, 8, '#e8e8ee');
+  text('CAM ' + cam + ' ' + tr('cams')[cam], 44, 8, '#e8e8ee');
+  text(clockStr(), W - 8, 8, '#e8e8ee', { align: 'right' });
+  text(tr('power') + ' ' + Math.ceil(G.power) + '%', W - 8, 20, powerCol(), { align: 'right' });
+  drawMap();
+}
+function powerCol() { return G.power > 30 ? '#9ad08a' : G.power > 12 ? '#e8c050' : '#e05050'; }
+function mapBtn(r, label, on, col) {
+  const x = MAPX + r[0], y = MAPY + r[1];
+  box(ctx, x, y, r[2], r[3], on ? '#5a8a3a' : '#2a2e36', on ? '#c8f0a0' : '#7a7e8a');
+  text(label, x + r[2] / 2, y + 4, col || (on ? '#fff' : '#c8c8d0'), { align: 'center' });
+}
+function drawMap() {
+  const vt = G.camTab === 'vents';
+  ctx.fillStyle = 'rgba(8,10,14,0.45)'; ctx.fillRect(MAPX - 4, MAPY - 22, 124, 108);
+  const tb = (r, l, on) => { box(ctx, r[0], r[1], r[2], r[3], on ? '#3a4a6a' : '#1a1c22', on ? '#a8c0f0' : '#555'); text(l, r[0] + r[2] / 2, r[1] + 3, on ? '#fff' : '#999', { align: 'center' }); };
+  tb(TAB_R, tr('tabRooms'), !vt); tb(TAB_V, tr('tabVents'), vt);
+  text('V', MAPX + 96, MAPY - 15, '#777');
+  if (G.mode === 'secret') { box(ctx, NOISE[0], NOISE[1], NOISE[2], NOISE[3], '#4a3a1a', '#e8c050'); text(tr('noise') + ' (N)', NOISE[0] + NOISE[2] / 2, NOISE[1] + 3, '#ffe9a0', { align: 'center' }); }
+  const ln = (x0, y0, x1, y1) => { R(ctx, MAPX + Math.min(x0, x1), MAPY + Math.min(y0, y1), Math.abs(x1 - x0) || 2, Math.abs(y1 - y0) || 2, '#7a7e8a'); };
+  const room = (r, l) => { box(ctx, MAPX + r[0], MAPY + r[1], r[2], r[3], '#1a1c22', '#555'); text(l, MAPX + r[0] + r[2] / 2, MAPY + r[1] + 4, '#888', { align: 'center' }); };
+  const officeBox = () => { box(ctx, MAPX + 44, MAPY + 66, 30, 16, '#3a2a1a', '#c8a050'); text(tr('you'), MAPX + 59, MAPY + 70, '#ffe0a0', { align: 'center' }); };
+  if (!vt) {
+    ctx.strokeStyle = '#7a7e8a'; ctx.strokeRect(MAPX + 0.5, MAPY + 18.5, 117, 21); ctx.strokeRect(MAPX - 1.5, MAPY + 41.5, 29, 41);
+    ln(59, 16, 59, 19); ln(59, 40, 59, 44); ln(59, 60, 59, 66); ln(101, 40, 101, 44); ln(101, 60, 101, 66); ln(88, 74, 74, 74); ln(13, 40, 13, 42);
+    officeBox();
+    for (const k in ROOM_BTN) mapBtn(ROOM_BTN[k], k, G.cam === k);
+  } else {
+    ln(13, 16, 13, 22); ln(13, 38, 13, 44); ln(36, 52, 40, 52); ln(40, 52, 40, 74); ln(40, 74, 44, 74);
+    ln(102, 46, 102, 66); ln(88, 38, 59, 38); ln(59, 38, 59, 44); ln(59, 60, 59, 66);
+    room([0, 0, 26, 16], '3B'); room([88, 66, 28, 16], '6');
+    officeBox();
+    R(ctx, MAPX + 42, MAPY + 67, 3, 14, G.ventClosed ? '#e05050' : '#9ad08a');
+    for (const k in VENT_BTN) mapBtn(VENT_BTN[k], k, G.cam === k);
+    box(ctx, DAMP[0], DAMP[1], DAMP[2], DAMP[3], G.ventClosed ? '#6a2020' : '#204a20', G.ventClosed ? '#f08080' : '#80f080');
+    text((G.ventClosed ? tr('ventOpen') : tr('ventClose')) + ' (C)', DAMP[0] + DAMP[2] / 2, DAMP[1] + 3, '#fff', { align: 'center' });
+  }
+}
+function clockStr() { const h = G.six ? 6 : hourNow(); return (h === 0 ? 12 : h) + ' AM'; }
+function camsClick(x, y) {
+  if (inR(x, y, TAB_R)) { G.camTab = 'rooms'; SFX.click(); return true; }
+  if (inR(x, y, TAB_V)) { G.camTab = 'vents'; SFX.click(); return true; }
+  if (G.mode === 'secret' && inR(x, y, NOISE)) { noiseLure(); return true; }
+  if (G.camTab === 'vents' && inR(x, y, DAMP)) { toggleVent(); return true; }
+  const set = G.camTab === 'rooms' ? ROOM_BTN : VENT_BTN;
+  for (const k in set) { const r = set[k]; if (inR(x, y, [MAPX + r[0], MAPY + r[1], r[2], r[3]])) { if (G.cam !== k) { G.cam = k; G.camFlash = 0.15; SFX.camSwitch(); } return true; } }
+  return false;
+}
+// ---------- HUD офиса ----------
+function drawHUD() {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, 128, G.mode === 'secret' ? 50 : 40);
+  const use = 1 + (G.cams ? 1 : 0) + (G.ventClosed ? 1 : 0);
+  text(tr('power') + ' ' + Math.ceil(G.power) + '%', 4, 3, powerCol());
+  for (let i = 0; i < use; i++) R(ctx, 94 + i * 6, 3, 4, 7, i === 0 ? '#5a9a4a' : i === 1 ? '#c8a040' : '#c84a4a');
+  const tcol = G.temp < 85 ? '#9ad0e8' : G.temp < 105 ? '#e8c050' : '#e05050';
+  text(tr('temp') + ' ' + Math.floor(G.temp) + '°', 4, 14, tcol);
+  const fanBlink = !G.fan && Math.floor(performance.now() / 300) % 2;
+  text(G.fan ? '✓' : '×', 70, 14, G.fan ? '#9ad08a' : (fanBlink ? '#ff5050' : '#802020'));
+  text(tr('flash') + ' ' + Math.ceil(G.flashCharge) + '%', 4, 25, G.hasFlash ? '#ffe9a0' : '#888');
+  for (let i = 0; i < G.batts; i++) { R(ctx, 104 + i * 8, 26, 6, 8, '#c8a020'); R(ctx, 104 + i * 8, 26, 6, 2, '#333'); }
+  if (G.mode === 'secret') {
+    const h = G.hand; let s = tr('shocker') + ' ' + h.charge + '% [F]'; if (h.cd > 0) s += ' (' + Math.ceil(h.cd) + ')';
+    text(s, 4, 36, h.cd > 0 ? '#c88' : '#a8d8ff');
+  }
+  text(clockStr(), W - 6, 4, '#e8e8ee', { align: 'right', sc: 2 });
+  const nl = G.mode === 'normal' ? tr('night', G.night) : G.mode === 'custom' ? tr('customNight') : tr('secretNight');
+  text(nl, W - 6, 26, '#a8a8b8', { align: 'right' });
+  if (G.six && !G.police) { const b = Math.floor(performance.now() / 400) % 2; text(tr('callPolice'), 160, 50, b ? '#ff5050' : '#ffb0b0', { align: 'center' }); }
+}
+const CALLWIN = [8, 168, 304, 58], BTN_A = [16, 208, 136, 14], BTN_B = [168, 208, 136, 14];
+function drawCall(c) {
+  if (!c || c.st === 'done') return;
+  ctx.fillStyle = 'rgba(6,8,14,0.72)'; ctx.fillRect(...CALLWIN);
+  ctx.strokeStyle = 'rgba(160,170,200,0.6)'; ctx.strokeRect(CALLWIN[0] + 0.5, CALLWIN[1] + 0.5, CALLWIN[2] - 1, CALLWIN[3] - 1);
+  if (c.st === 'ring') {
+    const b = Math.floor(c.t * 3) % 2;
+    text('☎', 22, 178, b ? '#ffe9a0' : '#a89a60');
+    text(tr('incoming'), 160, 176, b ? '#ffe9a0' : '#e8e8ee', { align: 'center' });
+    text(tr('caller'), 160, 190, '#c8c8d0', { align: 'center' });
+    box(ctx, ...BTN_A, '#204a20', '#80f080'); text(tr('accept'), BTN_A[0] + BTN_A[2] / 2, BTN_A[1] + 3, '#fff', { align: 'center' });
+    box(ctx, ...BTN_B, '#4a2020', '#f08080'); text(tr('decline'), BTN_B[0] + BTN_B[2] / 2, BTN_B[1] + 3, '#fff', { align: 'center' });
+    return;
+  }
+  if (c.st === 'choice') {
+    text(tr('choiceQ'), 160, 182, '#ffe9a0', { align: 'center' });
+    box(ctx, ...BTN_A, '#204a20', '#80f080'); text(tr('stay'), BTN_A[0] + BTN_A[2] / 2, BTN_A[1] + 3, '#fff', { align: 'center' });
+    box(ctx, ...BTN_B, '#4a2020', '#f08080'); text(tr('leave'), BTN_B[0] + BTN_B[2] / 2, BTN_B[1] + 3, '#fff', { align: 'center' });
+    return;
+  }
+  const lines = callLines(c); const s = lines[c.li].slice(0, Math.floor(c.ch));
+  const isC = c.who === 'clyde';
+  text(isC ? L().clyde : tr('caller'), 16, 172, isC ? '#7ae87a' : '#e8c050');
+  wrap(s, 288).slice(0, 4).forEach((l, i) => text(l, 16, 184 + i * 10, isC ? '#7ae87a' : '#e8e8ee'));
+}
+function drawNoteOverlay() {
+  const id = G.noteOpen; if (!id) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+  drawNotePaper(id, true);
+}
+function drawNotePaper(id, foundMsg) {
+  box(ctx, 36, 28, 248, 180, '#d8d0b4', '#000'); R(ctx, 38, 30, 244, 2, '#e8e0c8');
+  text(tr('noteN', id), 160, 38, '#5a2020', { align: 'center', sh: false });
+  wrap(L().noteTexts[id - 1], 220).forEach((l, i) => text(l, 50, 58 + i * 11, '#2a2420', { sh: false }));
+  if (foundMsg) text(tr('noteFound'), 160, 16, '#ffe9a0', { align: 'center' });
+  text(tr('close'), 160, 196, '#6a6050', { align: 'center', sh: false });
+}
+// ================= СЦЕНЫ =================
+let scene = null;
+const SC = {};
+function setScene(name, ...a) {
+  if (scene && scene.exit) scene.exit();
+  scene = SC[name]; scene.name = name; scene.t = 0;
+  if (scene.enter) scene.enter(...a);
+  updateMob();
+}
+const isZ = k => k === 'KeyZ' || k === 'Enter' || k === 'NumpadEnter';
+const isX = k => k === 'KeyX' || k === 'Escape' || k === 'Backspace';
+const isUp = k => k === 'ArrowUp' || k === 'KeyW', isDown = k => k === 'ArrowDown' || k === 'KeyS';
+const isLeft = k => k === 'ArrowLeft' || k === 'KeyA', isRight = k => k === 'ArrowRight' || k === 'KeyD';
+function fade(a) { if (a > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, a).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); } }
+function curtainBG(t) {
+  R(ctx, 0, 0, W, H, '#0a070c');
+  for (let x = 0; x < W; x += 12) { const s = Math.sin(x * 0.3 + t * 0.4) * 2; R(ctx, x, 0, 6, H, '#2a0a10'); R(ctx, x + 6 + s, 0, 3, H, '#1c060b'); }
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
+}
+function stars(x, y) {
+  const col = S.trueEnd ? '#5ec8ff' : '#f0c850';
+  let i = 0; for (const f of [S.beat5, S.beat6, S.beat2020]) if (f) { text('★', x + i * 12, y, col); i++; }
+}
+// ---------- Меню-список (общий) ----------
+function listMenu(items, cur, x, y, gap = 16) {
+  items.forEach((it, i) => {
+    const on = i === cur; const col = it.dis ? '#555' : on ? '#fff' : '#a8a8b8';
+    if (on) text('▶', x - 12, y + i * gap, '#e05050');
+    text(it.label, x, y + i * gap, col);
+    it.r = [x - 14, y + i * gap - 3, Math.max(120, measure(it.label) + 20), gap - 1];
+  });
+}
+function listClick(items, x, y) { for (let i = 0; i < items.length; i++) if (items[i].r && inR(x, y, items[i].r)) return i; return -1; }
+
+// ---------- Предупреждение ----------
+SC.warning = {
+  enter() { }, update(dt) { this.t += dt; },
+  draw() {
+    R(ctx, 0, 0, W, H, '#000');
+    text(tr('warnTitle'), 160, 40, '#e03030', { align: 'center', sc: 2 });
+    wrap(tr('warnText'), 270).forEach((l, i) => text(l, 160, 80 + i * 13, '#d8d8e0', { align: 'center' }));
+    if (Math.floor(this.t * 2) % 2 === 0) text(tr('warnCont'), 160, 180, '#ffe9a0', { align: 'center' });
+    text(tr('warnLang'), 160, 210, '#888', { align: 'center' });
+  },
+  key(k) { if (k === 'Tab') { S.lang = S.lang === 'ru' ? 'en' : 'ru'; save(); SFX.click(); } else if (isZ(k) || k === 'Space') go(); function go() { setScene('menu'); } },
+  click(x, y) { if (y > 200) { S.lang = S.lang === 'ru' ? 'en' : 'ru'; save(); return; } setScene('menu'); }
+};
+// ---------- Главное меню ----------
+SC.menu = {
+  cur: 0,
+  items() {
+    const a = [{ label: tr('cont', S.night), act: 'cont' }, { label: tr('newGame'), act: 'new' }, { label: tr('settings'), act: 'set' }];
+    if (S.beat5) a.push({ label: tr('extra'), act: 'extra' });
+    return a;
+  },
+  enter() { this.its = this.items(); this.cur = Math.min(this.cur, this.its.length - 1); musicStart(); },
+  onAudio() { musicStart(); },
+  exit() { },
+  update(dt) { this.t += dt; },
+  draw() {
+    curtainBG(this.t);
+    // Скони в полутьме
+    const fl = S.fx > 0 && Math.random() < 0.04;
+    spr(ctx, 'scony', 250, 250, 5, fl ? 'd' : 'n');
+    ctx.fillStyle = 'rgba(0,0,8,' + (fl ? 0.85 : 0.62) + ')'; ctx.fillRect(160, 0, 160, H);
+    spr(ctx, 'scony', 250, 250, 5, 'e');
+    text('FIVE NIGHTS', 20, 24, '#e8e8ee', { sc: 2 });
+    text("AT SCONY'S", 20, 46, '#e05050', { sc: 2 });
+    this.its = this.items();
+    listMenu(this.its, this.cur, 34, 100, 18);
+    stars(8, 224);
+  },
+  sel(i) {
+    const a = this.its[i].act; SFX.click2();
+    if (a === 'cont') { musicStop(); startNight({ mode: 'normal', night: S.night }); }
+    else if (a === 'new') { musicStop(); S.night = 1; save(); setScene('intro'); }
+    else if (a === 'set') setScene('settings');
+    else if (a === 'extra') setScene('extra');
+  },
+  key(k) {
+    const n = this.its.length;
+    if (isUp(k)) { this.cur = (this.cur + n - 1) % n; SFX.click(); }
+    else if (isDown(k)) { this.cur = (this.cur + 1) % n; SFX.click(); }
+    else if (isZ(k) || k === 'Space') this.sel(this.cur);
+  },
+  click(x, y) { const i = listClick(this.its, x, y); if (i >= 0) { this.cur = i; this.sel(i); } }
+};
+// ---------- Настройки ----------
+SC.settings = {
+  cur: 0,
+  rows() { return [tr('setLang') + ': ◀ ' + tr('langName') + ' ▶', tr('setVol') + ': ◀ ' + S.vol + '/10 ▶', tr('setFx') + ': ◀ ' + tr('fxLv')[S.fx] + ' ▶', tr('back')]; },
+  update(dt) { this.t += dt; },
+  draw() {
+    curtainBG(this.t);
+    text(tr('settings'), 160, 30, '#e8e8ee', { align: 'center', sc: 2 });
+    this.its = this.rows().map(l => ({ label: l }));
+    listMenu(this.its, this.cur, 70, 90, 22);
+    const vw = measure(this.its[1].label) + 78; for (let i = 0; i < 10; i++) R(ctx, vw + i * 6, 113, 4, 6, i < S.vol ? '#e8c050' : '#333');
+  },
+  change(i, d) {
+    if (i === 0) { S.lang = S.lang === 'ru' ? 'en' : 'ru'; }
+    else if (i === 1) { S.vol = clamp(S.vol + d, 0, 10); setVol(); }
+    else if (i === 2) { S.fx = (S.fx + d + 3) % 3; }
+    save(); SFX.click();
+  },
+  key(k) {
+    if (isUp(k)) { this.cur = (this.cur + 3) % 4; SFX.click(); }
+    else if (isDown(k)) { this.cur = (this.cur + 1) % 4; SFX.click(); }
+    else if (isLeft(k) && this.cur < 3) this.change(this.cur, -1);
+    else if (isRight(k) && this.cur < 3) this.change(this.cur, 1);
+    else if (isZ(k) || k === 'Space') { if (this.cur === 3) setScene('menu'); else this.change(this.cur, 1); }
+    else if (isX(k)) setScene('menu');
+  },
+  click(x, y) {
+    const i = listClick(this.its, x, y); if (i < 0) return; this.cur = i;
+    if (i === 3) { setScene('menu'); return; }
+    this.change(i, x < 160 ? -1 : 1);
+  }
+};
+// ---------- Экстра ----------
+SC.extra = {
+  cur: 0,
+  update(dt) { this.t += dt; },
+  draw() {
+    curtainBG(this.t);
+    text(tr('extra'), 160, 30, '#e8e8ee', { align: 'center', sc: 2 });
+    this.its = [tr('customNight'), tr('gallery'), tr('notes'), tr('back')].map(l => ({ label: l }));
+    listMenu(this.its, this.cur, 100, 90, 20);
+    stars(8, 224);
+  },
+  sel(i) { SFX.click2(); if (i === 0) setScene('custom'); else if (i === 1) setScene('gallery'); else if (i === 2) setScene('notesList'); else setScene('menu'); },
+  key(k) {
+    if (isUp(k)) { this.cur = (this.cur + 3) % 4; SFX.click(); } else if (isDown(k)) { this.cur = (this.cur + 1) % 4; SFX.click(); }
+    else if (isZ(k) || k === 'Space') this.sel(this.cur); else if (isX(k)) setScene('menu');
+  },
+  click(x, y) { const i = listClick(this.its, x, y); if (i >= 0) { this.cur = i; this.sel(i); } }
+};
+// ---------- Кастомная ночь ----------
+const CUST_ORDER = ['scony', 'emoris', 'kaiji', 'spime', 'goldie'];
+SC.custom = {
+  cur: 0,
+  enter() { musicStart(); },
+  update(dt) { this.t += dt; },
+  lvCol(v) { return v <= 6 ? '#6ad06a' : v <= 13 ? '#e8c050' : '#e05050'; },
+  draw() {
+    curtainBG(this.t);
+    text(tr('customTitle'), 160, 8, '#e8e8ee', { align: 'center', sc: 2 });
+    this.hit = [];
+    CUST_ORDER.forEach((k, i) => {
+      const x = 4 + i * 63, y = 32, on = this.cur === i;
+      box(ctx, x, y, 60, 112, on ? '#2a2a3a' : '#16161e', on ? '#e8c050' : '#555');
+      const lv = S.custom[i];
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, 58, 76); ctx.clip();
+      spr(ctx, k, x + 30, y + 76, 2, lv === 0 ? 's' : 'n');
+      ctx.restore();
+      text(tr('names')[k], x + 30, y + 82, '#e8e8ee', { align: 'center' });
+      text('◀', x + 6, y + 97, '#c8c8d0'); text('▶', x + 48, y + 97, '#c8c8d0');
+      text(String(lv), x + 30, y + 97, this.lvCol(lv), { align: 'center' });
+      this.hit.push([x, y + 92, 20, 18, i, -1], [x + 40, y + 92, 20, 18, i, 1], [x, y, 60, 90, i, 0]);
+    });
+    const rows = [
+      [5, tr('challenge') + ' ◀ ' + tr('chal')[S.customChal] + ' ▶', 152],
+      [6, tr('fanStall') + ' ◀ ' + (S.customStall ? tr('yes') : tr('no')) + ' ▶', 170],
+      [7, tr('start'), 192], [8, tr('back'), 210]
+    ];
+    for (const [i, l, y] of rows) {
+      const on = this.cur === i;
+      const w = text(l, 160, y, on ? '#fff' : '#a8a8b8', { align: 'center' });
+      if (on) text('▶', 160 - w / 2 - 12, y, '#e05050');
+      this.hit.push([160 - w / 2 - 14, y - 3, w / 2 + 14, 14, i, -1], [160, y - 3, w / 2 + 14, 14, i, 1]);
+    }
+    stars(8, 226);
+  },
+  change(i, d) {
+    if (i < 5) { S.custom[i] = clamp(S.custom[i] + d, 0, 20); S.customChal = 0; }
+    else if (i === 5) {
+      S.customChal = (S.customChal + d + CHALLENGES.length) % CHALLENGES.length;
+      const c = CHALLENGES[S.customChal]; if (c) { S.custom = c.lv.slice(); S.customStall = c.stall; }
+    } else if (i === 6) S.customStall = !S.customStall;
+    save(); SFX.click();
+  },
+  start() {
+    musicStop(); SFX.click2();
+    if (S.custom.every(v => v === 0) && S.customStall) startNight({ mode: 'secret', night: 0 });
+    else startNight({ mode: 'custom', lv: S.custom.slice(), stall: S.customStall });
+  },
+  key(k) {
+    const c = this.cur;
+    if (isLeft(k)) { if (c < 7) this.change(c, -1); }
+    else if (isRight(k)) { if (c < 7) this.change(c, 1); }
+    else if (isUp(k)) { this.cur = c <= 4 ? 8 : c === 5 ? 0 : c - 1; SFX.click(); }
+    else if (isDown(k)) { this.cur = c <= 4 ? 5 : c === 8 ? 0 : c + 1; SFX.click(); }
+    else if (k === 'Tab') { this.cur = (c + 1) % 9; }
+    else if (isZ(k) || k === 'Space') { if (c === 7) this.start(); else if (c === 8) setScene('extra'); else if (c === 6) this.change(6, 1); else if (c === 5) this.change(5, 1); }
+    else if (isX(k)) setScene('extra');
+  },
+  click(x, y) {
+    for (const h of this.hit || []) if (inR(x, y, h)) {
+      this.cur = h[4];
+      if (h[4] === 7) { this.start(); return; } if (h[4] === 8) { setScene('extra'); return; }
+      if (h[5]) this.change(h[4], h[5]); else SFX.click();
+      return;
+    }
+  }
+};
+// ---------- Галерея ----------
+SC.gallery = {
+  i: 0,
+  list() { const a = ['scony', 'emoris', 'kaiji', 'spime', 'goldie']; if (S.trueEnd) a.push('thief'); return a; },
+  enter() { this.i = 0; },
+  update(dt) { this.t += dt; },
+  draw() {
+    curtainBG(this.t);
+    const a = this.list(), k = a[this.i];
+    text(tr('gallery') + '  ' + (this.i + 1) + '/' + a.length, 160, 6, '#a8a8b8', { align: 'center' });
+    const sc = k === 'goldie' ? 5 : 4;
+    spr(ctx, k, 160, 166, sc);
+    text(k === 'thief' ? tr('names').thiefG : tr('names')[k], 160, 172, k === 'thief' ? '#5ec8ff' : '#ffe9a0', { align: 'center', sc: 1 });
+    wrap(L().gal[k], 280).forEach((l, i) => text(l, 160, 186 + i * 11, '#d8d8e0', { align: 'center' }));
+    text('◀', 12, 100, '#e8e8ee', { sc: 2 }); text('▶', 296, 100, '#e8e8ee', { sc: 2 });
+    text(tr('galHint'), 160, 228, '#777', { align: 'center' });
+  },
+  key(k) { const n = this.list().length; if (isLeft(k)) { this.i = (this.i + n - 1) % n; SFX.click(); } else if (isRight(k)) { this.i = (this.i + 1) % n; SFX.click(); } else if (isX(k) || isZ(k)) setScene('extra'); },
+  click(x, y) { if (x < 60) this.key('ArrowLeft'); else if (x > 260) this.key('ArrowRight'); else if (y > 220) setScene('extra'); }
+};
+// ---------- Записки ----------
+SC.notesList = {
+  i: 0,
+  update(dt) { this.t += dt; },
+  draw() {
+    curtainBG(this.t);
+    const id = this.i + 1;
+    text(tr('found', S.notes.filter(Boolean).length), 160, 8, '#a8a8b8', { align: 'center' });
+    if (S.notes[this.i]) drawNotePaper(id, false);
+    else { box(ctx, 36, 28, 248, 180, '#2a2a30', '#000'); text(tr('noteN', id), 160, 38, '#888', { align: 'center' }); text(tr('notFound'), 160, 110, '#666', { align: 'center' }); }
+    R(ctx, 36, 194, 248, 14, S.notes[this.i] ? '#d8d0b4' : '#2a2a30');
+    text('◀', 12, 110, '#e8e8ee', { sc: 2 }); text('▶', 296, 110, '#e8e8ee', { sc: 2 });
+    text(tr('galHint'), 160, 222, '#777', { align: 'center' });
+  },
+  key(k) { if (isLeft(k)) { this.i = (this.i + 11) % 12; SFX.click(); } else if (isRight(k)) { this.i = (this.i + 1) % 12; SFX.click(); } else if (isX(k) || isZ(k)) setScene('extra'); },
+  click(x, y) { if (x < 36) this.key('ArrowLeft'); else if (x > 284) this.key('ArrowRight'); else if (y > 212) setScene('extra'); }
+};
+// ---------- Интро ----------
+SC.intro = {
+  enter() { this.li = 0; this.ch = 0; },
+  update(dt) {
+    this.t += dt; const s = L().intro[this.li][1]; const b = Math.floor(this.ch);
+    this.ch = Math.min(s.length, this.ch + dt * 32);
+    if (Math.floor(this.ch) > b && Math.floor(this.ch) % 2 === 0) { const sp = L().intro[this.li][0]; SFX.beep(sp === '' ? 140 : sp === L().intro[1][0] ? rnd(260, 330) : rnd(150, 220)); }
+  },
+  draw() {
+    R(ctx, 0, 0, W, H, '#05060c');
+    if (this.li === 0) {
+      // ночная улица, столб с листовкой
+      for (let i = 0; i < 40; i++) R(ctx, (i * 73) % W, (i * 37) % 90, 1, 1, '#556');
+      R(ctx, 0, 150, W, 90, '#101018'); R(ctx, 0, 150, W, 2, '#202030');
+      R(ctx, 150, 20, 12, 140, '#3a2a1a'); R(ctx, 150, 20, 3, 140, '#4a3a2a'); R(ctx, 120, 26, 70, 4, '#3a2a1a');
+      circ(ctx, 124, 34, 4, '#e8d890'); ctx.fillStyle = 'rgba(232,216,144,0.06)'; poly(ctx, [[120, 36], [128, 36], [180, 150], [70, 150]], 'rgba(232,216,144,0.07)');
+      box(ctx, 132, 60, 48, 60, '#e0d8c0'); text("SCONY'S", 156, 66, '#a02020', { align: 'center', sh: false });
+      spr(ctx, 'plush', 156, 96, 2); R(ctx, 138, 100, 36, 1, '#666'); R(ctx, 138, 104, 30, 1, '#666'); R(ctx, 138, 108, 34, 1, '#666');
+    } else {
+      // телефон
+      R(ctx, 0, 0, W, 160, '#0a0b12');
+      R(ctx, 110, 60, 100, 50, '#000'); R(ctx, 112, 62, 96, 46, '#3a3e48'); R(ctx, 100, 50, 120, 16, '#000'); R(ctx, 102, 52, 116, 12, '#4a4e58');
+      for (let i = 0; i < 9; i++) R(ctx, 132 + (i % 3) * 20, 72 + Math.floor(i / 3) * 10, 12, 6, '#1a1c22');
+      const sp = L().intro[this.li][0];
+      const left = sp === L().intro[1][0];
+      ctx.fillStyle = left ? 'rgba(122,232,122,0.08)' : 'rgba(232,192,80,0.08)'; ctx.fillRect(left ? 0 : 160, 0, 160, 160);
+    }
+    R(ctx, 8, 164, 304, 66, '#c8c8d0'); R(ctx, 9, 165, 302, 64, '#000');
+    const [sp, s] = L().intro[this.li];
+    if (sp) text(sp, 16, 168, sp === L().intro[1][0] ? '#7ae87a' : '#e8c050');
+    wrap(s.slice(0, Math.floor(this.ch)), 288).forEach((l, i) => text(l, 16, (sp ? 182 : 176) + i * 11, '#e8e8ee'));
+    text(L().introHint, 308, 232, '#777', { align: 'right' });
+  },
+  next() {
+    const s = L().intro[this.li][1];
+    if (this.ch < s.length) { this.ch = s.length; return; }
+    this.li++; this.ch = 0; SFX.click();
+    if (this.li >= L().intro.length) startNight({ mode: 'normal', night: 1 });
+  },
+  key(k) { if (isZ(k) || k === 'Space') this.next(); else if (k === 'KeyX') startNight({ mode: 'normal', night: 1 }); },
+  click() { this.next(); }
+};
+// ---------- Карточка ночи ----------
+SC.card = {
+  enter() { musicStop(); stopAllLoops(); },
+  update(dt) { this.t += dt; if (this.t >= 2.6) setScene('night'); },
+  draw() {
+    R(ctx, 0, 0, W, H, '#000');
+    text('12:00 AM', 160, 80, '#e8e8ee', { align: 'center', sc: 3 });
+    const l = G.mode === 'normal' ? tr('night', G.night) : G.mode === 'custom' ? tr('customNight') : tr('secretNight');
+    text(l, 160, 130, G.mode === 'secret' ? '#e05050' : '#c8c8d0', { align: 'center', sc: 2 });
+    fade(this.t < 0.5 ? 1 - this.t / 0.5 : this.t > 2.1 ? (this.t - 2.1) / 0.5 : 0);
+  }
+};
+// ---------- Ночь ----------
+SC.night = {
+  enter() {
+    auInit(); loopStart('drone'); loopVol('drone', 0.16); loopStart('fan'); loopVol('fan', G.fan ? 0.1 : 0);
+    G.ringT = 0.3; this.skipArm = false;
+  },
+  onAudio() { loopStart('drone'); loopVol('drone', 0.16); loopStart('fan'); },
+  exit() { mobFlash = false; },
+  update(dt) {
+    this.t += dt;
+    if (G.paused) { loopVol('drone', 0); loopVol('fan', 0); return; } else loopVol('drone', 0.16);
+    updateNight(dt);
+  },
+  draw() {
+    if (G.cams) drawCams(); else drawOffice();
+    if (!G.cams) drawHUD();
+    drawCall(G.call); drawCall(G.police);
+    if (G.msg) text(G.msg.text, 160, 60, '#ffe9a0', { align: 'center' });
+    if (G.powerOut) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.5, G.powerOut.t * 0.2) + ')'; ctx.fillRect(0, 0, W, H); }
+    drawNoteOverlay();
+    if (G.paused) {
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 0, W, H);
+      text(tr('pause'), 160, 90, '#e8e8ee', { align: 'center', sc: 2 });
+      text(tr('pauseHint'), 160, 130, '#a8a8b8', { align: 'center' });
+    }
+  },
+  key(k) {
+    if (G.dead || G.won) return;
+    if (G.noteOpen) { if (isZ(k) || k === 'KeyX' || k === 'Escape' || k === 'Space') G.noteOpen = null; return; }
+    if (k === 'KeyP' || k === 'Escape') { G.paused = !G.paused; SFX.click(); return; }
+    if (G.paused) { if (k === 'KeyX') { setScene('menu'); } else if (isZ(k)) G.paused = false; return; }
+    // скрытый пропуск ночи: C + 4 и «=»
+    if ((k === 'Equal' || k === 'NumpadAdd') && keys.KeyC && (keys.Digit4 || keys.Numpad4) && G.mode !== 'secret') { win(); return; }
+    const c = G.call;
+    if (c && c.st === 'ring') { if (k === 'KeyZ') { acceptCall(); return; } if (k === 'KeyX') { declineCall(); return; } }
+    if (c && c.st === 'choice') { if (k === 'KeyZ') { stayChoice(); SFX.click2(); return; } if (k === 'KeyX') { leaveChoice(); return; } }
+    if (k === 'KeyE' || k === 'Tab') toggleCams();
+    else if (k === 'KeyL') toggleLight();
+    else if (k === 'KeyG') toggleFlashItem();
+    else if (k === 'KeyR') changeBattery();
+    else if (k === 'KeyQ') shock();
+    else if (k === 'Space') toggleFan();
+    else if (k === 'KeyF' && G.mode === 'secret') handShock();
+    else if (k === 'KeyT') callPolice();
+    else if (G.cams) {
+      if (k === 'KeyC') toggleVent();
+      else if (k === 'KeyV') { G.camTab = G.camTab === 'rooms' ? 'vents' : 'rooms'; SFX.click(); }
+      else if (k === 'KeyN') noiseLure();
+    } else {
+      if (isLeft(k)) turn(-1); else if (isRight(k)) turn(1);
+    }
+  },
+  click(x, y, btn) {
+    if (G.dead || G.won) return;
+    if (G.noteOpen) { G.noteOpen = null; return; }
+    if (G.paused) { G.paused = false; return; }
+    const c = G.call;
+    if (c && (c.st === 'ring' || c.st === 'choice')) {
+      if (inR(x, y, BTN_A)) { c.st === 'ring' ? acceptCall() : (stayChoice(), SFX.click2()); return; }
+      if (inR(x, y, BTN_B)) { c.st === 'ring' ? declineCall() : leaveChoice(); return; }
+    }
+    if (btn !== 0 && btn !== undefined) return;
+    if (G.cams) { camsClick(x, y); return; }
+    if (G.turn) return;
+    // записки
+    for (const n of G.notes) if (n.view === G.view && inR(x, y, [n.x - 3, n.y - 3, 18, 16])) {
+      S.notes[n.id - 1] = true; save(); G.notes = G.notes.filter(m => m !== n); G.noteOpen = n.id; SFX.note(); return;
+    }
+    // мячик Голди
+    if (G.go.st === 'ball' && G.go.side === G.view) { const [bx, by] = G.view === 'front' ? [160, 184] : [214, 192]; if (Math.hypot(x - bx, y - by) < 13) { repelGoldie(); return; } }
+    if (G.view === 'front') {
+      if (inR(x, y, [OF.sw[0] - 3, OF.sw[1] - 3, 16, 22])) { toggleLight(); return; }
+      if (inR(x, y, OF.flash) && !G.hasFlash) { toggleFlashItem(); return; }
+      if (inR(x, y, OF.batt)) { changeBattery(); return; }
+      if (inR(x, y, OF.fan)) { toggleFan(); return; }
+      if (G.mode === 'secret' && inR(x, y, OF.phone)) { callPolice(); return; }
+    } else if (G.view === 'back') {
+      if (inR(x, y, [OF.shock[0] - 4, OF.shock[1] - 4, OF.shock[2] + 8, OF.shock[3] + 8])) { shock(); return; }
+    }
+  }
+};
+// ---------- Скример ----------
+const [SNAP, SNAPX] = mk(W, H);
+SC.scream = {
+  enter(who, reason) { this.who = who; this.reason = reason; SNAPX.drawImage(cv, 0, 0); SFX.scream(who === 'thief'); },
+  update(dt) { this.t += dt; if (this.t >= 1.5) setScene('gameover', this.who, this.reason); },
+  draw() {
+    const t = this.t, sh = S.fx >= 1 ? (S.fx === 2 ? 7 : 4) : 0;
+    const ox = sh ? irnd(-sh, sh) : 0, oy = sh ? irnd(-sh, sh) : 0;
+    R(ctx, 0, 0, W, H, '#000');
+    ctx.globalAlpha = 0.5; ctx.drawImage(SNAP, ox, oy); ctx.globalAlpha = 1;
+    const sp = SPR[this.who];
+    const p = Math.min(1, t / 0.22);
+    const sc = Math.max(2, Math.round(2 + p * (this.who === 'goldie' ? 8 : 7)));
+    spr(ctx, this.who, 160 + ox, 120 + sp.h * sc * 0.72 + oy, sc);
+    if (S.fx === 2 && Math.floor(t / 0.07) % 2 === 0) { ctx.fillStyle = this.who === 'thief' ? 'rgba(255,210,40,0.38)' : 'rgba(220,0,0,0.38)'; ctx.fillRect(0, 0, W, H); }
+  }
+};
+// ---------- Игра окончена ----------
+SC.gameover = {
+  enter(who, reason) { this.who = who; this.reason = reason; },
+  update(dt) { this.t += dt; },
+  draw() {
+    R(ctx, 0, 0, W, H, '#050306');
+    text(tr('gameOver'), 160, 12, '#d02020', { align: 'center', sc: 2 });
+    const sc = this.who === 'thief' ? 4 : this.who === 'goldie' ? 4 : 4;
+    spr(ctx, this.who, 160, 160, Math.min(sc, Math.floor(126 / SPR[this.who].h)));
+    text(tr('names')[this.who], 160, 166, '#ffe9a0', { align: 'center' });
+    if (this.reason && this.who !== 'thief') wrap(tr('hints')[this.reason], 290).forEach((l, i) => text(l, 160, 182 + i * 11, '#c8c8d0', { align: 'center' }));
+    this.rA = [40, 220, 100, 16]; this.rB = [180, 220, 100, 16];
+    text(tr('retry'), 90, 224, '#e8e8ee', { align: 'center' }); text(tr('toMenu'), 230, 224, '#e8e8ee', { align: 'center' });
+    fade(1 - this.t / 0.6);
+  },
+  key(k) { if (this.t < 0.6) return; if (k === 'KeyZ' || k === 'Enter') startNight(lastSpec); else if (k === 'KeyX' || k === 'Escape') setScene('menu'); },
+  click(x, y) { if (this.t < 0.6) return; if (inR(x, y, this.rA)) startNight(lastSpec); else if (inR(x, y, this.rB)) setScene('menu'); }
+};
+// ---------- 6 AM ----------
+SC.sixam = {
+  enter() { this.fan = false; this.sp = lastSpec; },
+  update(dt) { this.t += dt; if (!this.fan && this.t >= 1.4) { this.fan = true; SFX.fanfare(); } },
+  draw() {
+    R(ctx, 0, 0, W, H, '#000');
+    const sc = 4, full = measure('5:00 AM', sc), x0 = 160 - full / 2, y = 80, dw = measure('5', sc);
+    text(':00 AM', x0 + dw, y, '#e8e8ee', { sc });
+    const p = clamp((this.t - 1.4) / 0.8, 0, 1), e = p * p * (3 - 2 * p), off = Math.round(e * 40);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, y - 6, dw + 8, 40); ctx.clip();
+    text('5', x0, y - off, '#e8e8ee', { sc }); text('6', x0, y + 40 - off, '#e8e8ee', { sc });
+    ctx.restore();
+    if (this.t > 2.3) {
+      const sp = this.sp; const l = sp.mode === 'custom' ? tr('customPassed') : tr('passed', sp.night);
+      text(l, 160, 140, '#ffe9a0', { align: 'center', sc: 2 });
+    }
+    if (this.t > 7 && Math.floor(this.t * 2) % 2 === 0) text('Z / ▶', 160, 210, '#777', { align: 'center' });
+  },
+  next() {
+    if (this.t < 7) return;
+    const sp = this.sp;
+    if (sp.mode === 'normal' && sp.night < 5) startNight({ mode: 'normal', night: sp.night + 1 });
+    else if (sp.mode === 'custom') setScene('custom');
+    else setScene('menu');
+  },
+  key(k) { if (isZ(k) || k === 'Space') this.next(); },
+  click() { this.next(); }
+};
+// ---------- Концовки ----------
+SC.trueEnd = {
+  enter() { SFX.bell(); setTimeout(() => SFX.fanfare(), 1200); },
+  update(dt) { this.t += dt; },
+  draw() {
+    R(ctx, 0, 0, W, H, '#000');
+    text('7 AM', 160, 16, '#e8e8ee', { align: 'center', sc: 3 });
+    if (this.t > 1.2) text('TRUE ENDING', 160, 56, '#5ec8ff', { align: 'center', sc: 2 });
+    const lines = L().trueEnd;
+    lines.forEach((l, i) => { if (this.t > 2.6 + i * 2.2) wrap(l, 290).forEach((w, j) => text(w, 160, 96 + i * 22 + j * 10, '#d8e8f0', { align: 'center' })); });
+    if (this.t > 2.6 + lines.length * 2.2) text(L().endHint, 160, 224, '#777', { align: 'center' });
+  },
+  done() { if (this.t > 2.6 + L().trueEnd.length * 2.2) setScene('menu'); },
+  key(k) { if (isZ(k) || k === 'Space') this.done(); }, click() { this.done(); }
+};
+SC.badEnd = {
+  enter() { tone(220, 1.5, 'triangle', 0.15, { slide: 110 }); },
+  update(dt) { this.t += dt; },
+  draw() {
+    R(ctx, 0, 0, W, H, '#000');
+    text('The End of a story', 160, 20, '#c8c8d0', { align: 'center', sc: 2 });
+    if (this.t > 1.2) text('BAD ENDING', 160, 52, '#d02020', { align: 'center', sc: 2 });
+    const lines = L().badEnd;
+    lines.forEach((l, i) => { if (this.t > 2.4 + i * 2.2) wrap(l, 290).forEach((w, j) => text(w, 160, 100 + i * 26 + j * 10, '#c8c8d0', { align: 'center' })); });
+    if (this.t > 2.4 + lines.length * 2.2) text(L().endHint, 160, 224, '#777', { align: 'center' });
+  },
+  done() { if (this.t > 2.4 + L().badEnd.length * 2.2) setScene('menu'); },
+  key(k) { if (isZ(k) || k === 'Space') this.done(); }, click() { this.done(); }
+};
+// ================= МОБИЛЬНОЕ УПРАВЛЕНИЕ =================
+const MOB_BTNS = [
+  ['left', 'ArrowLeft'], ['right', 'ArrowRight'], ['cam', 'KeyE'], ['light', 'KeyL'], ['flash', 'HOLD'], ['take', 'KeyG'],
+  ['batt', 'KeyR'], ['shock', 'KeyQ'], ['fan', 'Space'], ['hand', 'KeyF', 'secret'], ['police', 'KeyT', 'secret'], ['z', 'KeyZ'], ['x', 'KeyX'], ['pause', 'KeyP']
+];
+function buildMob() {
+  const bar = document.getElementById('mob');
+  bar.innerHTML = '';
+  for (const [id, k, only] of MOB_BTNS) {
+    const b = document.createElement('button'); b.dataset.id = id; b.dataset.k = k; if (only) b.dataset.only = only;
+    b.textContent = L().mob[id];
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); auInit();
+      if (k === 'HOLD') { mobFlash = true; return; }
+      if (scene && scene.key) scene.key(k);
+    });
+    const up = () => { if (k === 'HOLD') mobFlash = false; };
+    b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+    bar.appendChild(b);
+  }
+}
+function updateMob() {
+  const bar = document.getElementById('mob'); if (!bar) return;
+  const show = isTouch && scene && scene.name === 'night';
+  bar.style.display = show ? 'flex' : 'none';
+  if (show) { if (bar.dataset.lang !== S.lang) { buildMob(); bar.dataset.lang = S.lang; } for (const b of bar.children) b.style.display = (b.dataset.only === 'secret' && G.mode !== 'secret') ? 'none' : ''; }
+  fit();
+}
+// ================= ГЛАВНЫЙ ЦИКЛ =================
+buildCams(); buildOffice();
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  try {
+    if (scene.update) scene.update(dt);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    scene.draw();
+  } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+setScene('warning');
+fit();
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { if (document.hidden && scene && scene.name === 'night' && G && !G.dead && !G.won) G.paused = true; });
+// ================= ОТЛАДКА =================
+window.__fnas = {
+  get G() { return G; }, get scene() { return scene && scene.name; }, S, save,
+  startNight: (n) => startNight(typeof n === 'object' ? n : { mode: 'normal', night: n || 1 }),
+  startCustom: (lv, stall) => startNight({ mode: 'custom', lv, stall: !!stall }),
+  startSecret: () => startNight({ mode: 'secret', night: 0 }),
+  setScene, scream: (who = 'scony', reason = 'scony-right') => { if (!G) G = newNight({ mode: 'normal', night: 1 }); lastSpec = lastSpec || G.spec; G.dead = true; setScene('scream', who, reason); },
+  win: () => win(), step: (sec) => { for (let i = 0; i < sec / 0.05; i++) { if (scene.update) scene.update(0.05); } return scene.name; }, keys, mouse, setMobFlash: v => { mobFlash = v; }, kill: (w, r) => kill(w, r), skipTime: s => { if (G) G.t += s; }, SFX
+};
+</script>
+</body>
+</html>
