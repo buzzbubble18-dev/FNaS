@@ -1350,26 +1350,26 @@ const ROOM_BTN = { '1': [44, 0, 30, 16], '2A': [4, 21, 30, 16], '2B': [44, 21, 3
 const VENT_BTN = { 'V1': [0, 22, 26, 16], 'V2': [8, 44, 28, 16], 'V3': [88, 30, 28, 16], 'V4': [46, 44, 26, 16] };
 const TAB_R = [MAPX, MAPY - 18, 44, 14], TAB_V = [MAPX + 46, MAPY - 18, 44, 14], DAMP = [6, 222, 124, 14], NOISE = [6, 204, 70, 14];
 const CAMSLOT = {
-  '1': { kaiji: [38, 182, 3, 'kaiji'], emoris: [98, 182, 3, 'emoris'], scony: [158, 182, 3, 'scony'], spime: [218, 182, 3, 'spime'] },
-  '2A': { thief: [92, 206, 3] },
-  '2B': { emoris: [150, 206, 3, 'emoris'], thief: [96, 210, 3] },
-  '2C': { scony: [150, 208, 3, 'scony_s'], thief: [96, 210, 3] },
-  '3A': { goldie: [104, 204, 3, 'goldie'], thief: [160, 208, 3] },
-  '3B': { kaiji: [120, 206, 3, 'kaiji_s'], thief: [70, 208, 3] },
-  '4': { emoris: [150, 220, 3, 'emoris'], goldie: [140, 204, 2, 'goldie'], thief: [166, 222, 3] },
-  '5': { scony: [120, 224, 3, 'scony_s', true], thief: [160, 222, 3] },
-  '6': { scony: [150, 224, 3, 'scony'], kaiji: [104, 120, 2, 'kaiji_s', true], goldie: [46, 212, 3, 'goldie'], thief: [176, 224, 3] },
-  'V': { kaiji: [160, 160, 4, 'kaiji_vent'], thief: [160, 162, 4, 'thief_head'] }
+  '1': { spime: [208, 188, 4, 'spime', true], kaiji: [32, 188, 4, 'kaiji'], emoris: [92, 188, 4, 'emoris'], scony: [152, 188, 4, 'scony'] },
+  '2A': { thief: [96, 226, 4] },
+  '2B': { emoris: [150, 224, 4, 'emoris'], thief: [80, 228, 4] },
+  '2C': { scony: [150, 226, 4, 'scony_s'], thief: [80, 228, 4] },
+  '3A': { goldie: [100, 220, 4, 'goldie'], thief: [158, 226, 4] },
+  '3B': { kaiji: [120, 222, 4, 'kaiji_s'], thief: [60, 226, 4] },
+  '4': { emoris: [150, 236, 4, 'emoris'], goldie: [140, 220, 3, 'goldie'], thief: [166, 238, 4] },
+  '5': { scony: [118, 238, 4, 'scony_s', true], thief: [160, 238, 4] },
+  '6': { scony: [150, 238, 4, 'scony'], kaiji: [104, 136, 3, 'kaiji_s', true], goldie: [48, 230, 4, 'goldie'], thief: [176, 238, 4] },
+  'V': { kaiji: [160, 172, 5, 'kaiji_vent'], thief: [160, 176, 5, 'thief_head'] }
 };
 function camOccupants(cam) {
   const o = [];
   const slot = CAMSLOT[cam[0] === 'V' ? 'V' : cam];
   const add = k => { const s = slot && slot[k]; if (s) o.push({ n: s[3] || k, x: s[0], y: s[1], sc: s[2], flip: !!s[4] }); };
   if (G.mode !== 'secret') {
+    if (cam === '1' && G.sp.st !== 'office') add('spime');
     if (G.sc.loc === cam) add('scony');
     if (G.em.loc === cam) add('emoris');
     if (G.ka.loc === cam) add('kaiji');
-    if (cam === '1' && G.sp.st !== 'office') add('spime');
     if (G.mode === 'custom' && G.lv.goldie > 0 ? goldieLoc() === cam : cam === '3A') add('goldie');
   }
   if (G.th && G.th.loc === cam) add('thief');
@@ -1379,8 +1379,8 @@ function drawCams() {
   const cam = G.cam;
   ctx.drawImage(CAMBG[cam], 0, 0);
   if (G.mode === 'secret') {
-    if (cam === '3A') { spr(ctx, 'scony_head', 206, 100, 2); spr(ctx, 'emoris_head', 268, 60, 2); spr(ctx, 'kaiji_head', 128, 214, 2); spr(ctx, 'spime_head', 172, 222, 2); }
-    if (cam === '3B') { spr(ctx, 'spime_body', 178, 182, 3); spr(ctx, 'scony_body', 38, 214, 3); spr(ctx, 'emoris_body', 94, 218, 3); spr(ctx, 'kaiji_body', 148, 222, 3); }
+    if (cam === '3A') { spr(ctx, 'scony_head', 212, 100, 3); spr(ctx, 'emoris_head', 272, 60, 3); spr(ctx, 'kaiji_head', 120, 222, 3); spr(ctx, 'spime_head', 166, 230, 3); }
+    if (cam === '3B') { spr(ctx, 'spime_body', 96, 170, 4); spr(ctx, 'scony_body', 44, 200, 4); spr(ctx, 'emoris_body', 112, 208, 4); spr(ctx, 'kaiji_body', 166, 216, 4); }
   }
   for (const o of camOccupants(cam)) spr(ctx, o.n, o.x, o.y, o.sc, 'n', o.flip);
   // вентиляции темнее
@@ -1403,7 +1403,8 @@ function drawCams() {
 function powerCol() { return G.power > 30 ? '#9ad08a' : G.power > 12 ? '#e8c050' : '#e05050'; }
 function mapBtn(r, label, on, col) {
   const x = MAPX + r[0], y = MAPY + r[1];
-  box(ctx, x, y, r[2], r[3], on ? '#5a8a3a' : '#2a2e36', on ? '#c8f0a0' : '#7a7e8a');
+  ctx.fillStyle = on ? 'rgba(90,138,58,0.85)' : 'rgba(30,34,42,0.55)'; ctx.fillRect(x, y, r[2], r[3]);
+  ctx.strokeStyle = on ? '#c8f0a0' : 'rgba(150,155,170,0.8)'; ctx.strokeRect(x + 0.5, y + 0.5, r[2] - 1, r[3] - 1);
   text(label, x + r[2] / 2, y + 4, col || (on ? '#fff' : '#c8c8d0'), { align: 'center' });
 }
 function drawMap() {
