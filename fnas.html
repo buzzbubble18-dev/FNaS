@@ -477,7 +477,7 @@ buildSprite('thief_head', SPRDATA.spr.thief.slice(0, 12));
 function spr(c, name, x, y, sc = 1, mode = 'n', flip = false) {
   const S_ = SPR[name]; if (!S_) return;
   const img = S_[mode] || S_.n;
-  const w = S_.w * sc, h = S_.h * sc;
+  const w = Math.round(S_.w * sc), h = Math.round(S_.h * sc);
   const x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
   if (flip) { c.save(); c.translate(x0 + w, y0); c.scale(-1, 1); c.drawImage(img, 0, 0, w, h); c.restore(); }
   else c.drawImage(img, x0, y0, w, h);
@@ -1350,16 +1350,16 @@ const ROOM_BTN = { '1': [44, 0, 30, 16], '2A': [4, 21, 30, 16], '2B': [44, 21, 3
 const VENT_BTN = { 'V1': [0, 22, 26, 16], 'V2': [8, 44, 28, 16], 'V3': [88, 30, 28, 16], 'V4': [46, 44, 26, 16] };
 const TAB_R = [MAPX, MAPY - 18, 44, 14], TAB_V = [MAPX + 46, MAPY - 18, 44, 14], DAMP = [6, 222, 124, 14], NOISE = [6, 204, 70, 14];
 const CAMSLOT = {
-  '1': { spime: [208, 188, 4, 'spime', true], kaiji: [32, 188, 4, 'kaiji'], emoris: [92, 188, 4, 'emoris'], scony: [152, 188, 4, 'scony'] },
-  '2A': { thief: [96, 226, 4] },
-  '2B': { emoris: [150, 224, 4, 'emoris'], thief: [80, 228, 4] },
-  '2C': { scony: [150, 226, 4, 'scony_s'], thief: [80, 228, 4] },
-  '3A': { goldie: [100, 220, 4, 'goldie'], thief: [158, 226, 4] },
-  '3B': { kaiji: [120, 222, 4, 'kaiji_s'], thief: [60, 226, 4] },
-  '4': { emoris: [150, 236, 4, 'emoris'], goldie: [140, 220, 3, 'goldie'], thief: [166, 238, 4] },
-  '5': { scony: [118, 238, 4, 'scony_s', true], thief: [160, 238, 4] },
-  '6': { scony: [150, 238, 4, 'scony'], kaiji: [104, 136, 3, 'kaiji_s', true], goldie: [48, 230, 4, 'goldie'], thief: [176, 238, 4] },
-  'V': { kaiji: [160, 172, 5, 'kaiji_vent'], thief: [160, 176, 5, 'thief_head'] }
+  '1': { spime: [226, 185, 3.5, 'spime', true], kaiji: [36, 185, 3.5, 'kaiji'], emoris: [98, 185, 3.5, 'emoris'], scony: [162, 185, 3.5, 'scony'] },
+  '2A': { thief: [94, 216, 3.5] },
+  '2B': { emoris: [150, 215, 3.5, 'emoris'], thief: [88, 219, 3.5] },
+  '2C': { scony: [150, 217, 3.5, 'scony_s'], thief: [88, 219, 3.5] },
+  '3A': { goldie: [102, 212, 3.5, 'goldie'], thief: [159, 217, 3.5] },
+  '3B': { kaiji: [120, 214, 3.5, 'kaiji_s'], thief: [65, 217, 3.5] },
+  '4': { emoris: [150, 228, 3.5, 'emoris'], goldie: [140, 212, 2.5, 'goldie'], thief: [166, 230, 3.5] },
+  '5': { scony: [119, 231, 3.5, 'scony_s', true], thief: [160, 230, 3.5] },
+  '6': { scony: [150, 231, 3.5, 'scony'], kaiji: [104, 128, 2.5, 'kaiji_s', true], goldie: [47, 221, 3.5, 'goldie'], thief: [176, 231, 3.5] },
+  'V': { kaiji: [160, 160, 4, 'kaiji_vent'], thief: [160, 162, 4, 'thief_head'] }
 };
 function camOccupants(cam) {
   const o = [];
@@ -1379,8 +1379,8 @@ function drawCams() {
   const cam = G.cam;
   ctx.drawImage(CAMBG[cam], 0, 0);
   if (G.mode === 'secret') {
-    if (cam === '3A') { spr(ctx, 'scony_head', 212, 100, 3); spr(ctx, 'emoris_head', 272, 60, 3); spr(ctx, 'kaiji_head', 120, 222, 3); spr(ctx, 'spime_head', 166, 230, 3); }
-    if (cam === '3B') { spr(ctx, 'spime_body', 96, 170, 4); spr(ctx, 'scony_body', 44, 200, 4); spr(ctx, 'emoris_body', 112, 208, 4); spr(ctx, 'kaiji_body', 166, 216, 4); }
+    if (cam === '3A') { spr(ctx, 'scony_head', 210, 100, 2.5); spr(ctx, 'emoris_head', 270, 60, 2.5); spr(ctx, 'kaiji_head', 124, 218, 2.5); spr(ctx, 'spime_head', 168, 226, 2.5); }
+    if (cam === '3B') { spr(ctx, 'spime_body', 96, 176, 3.5); spr(ctx, 'scony_body', 42, 200, 3.5); spr(ctx, 'emoris_body', 108, 208, 3.5); spr(ctx, 'kaiji_body', 164, 216, 3.5); }
   }
   for (const o of camOccupants(cam)) spr(ctx, o.n, o.x, o.y, o.sc, 'n', o.flip);
   // вентиляции темнее
