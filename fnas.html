@@ -614,6 +614,7 @@ const SFX = {
   hangup() { tone(480, 0.12, 'square', 0.08); tone(480, 0.12, 'square', 0.08, { delay: 0.2 }); tone(480, 0.12, 'square', 0.08, { delay: 0.4 }); },
   ring() { for (let i = 0; i < 10; i++) { tone(440, 0.05, 'square', 0.06, { delay: i * 0.1 }); tone(480, 0.05, 'square', 0.05, { delay: i * 0.1 + 0.05 }); } },
   note() { tone(660, 0.08, 'square', 0.08); tone(990, 0.12, 'square', 0.08, { delay: 0.08 }); },
+  static() { noise(0.9, 0.12, { type: 'bandpass', freq: 2400, q: 0.7, hold: 0.6 }); for (let i = 0; i < 8; i++) tone(rnd(80, 400), 0.04, 'square', 0.03, { delay: i * 0.1 }); },
   camSwitch() { noise(0.06, 0.08, { type: 'highpass', freq: 2500 }); tone(2000, 0.02, 'square', 0.04); },
   sting() { tone(110, 0.6, 'sawtooth', 0.2, { slide: 90 }); tone(116, 0.6, 'square', 0.12); noise(0.3, 0.25, { freq: 900 }); },
   // шумы для приманки вора
@@ -950,6 +951,23 @@ const NOTE_SPOTS = {
   right: [[40, 112], [120, 112], [70, 205], [270, 196], [150, 40]],
   back: [[30, 110], [60, 192], [252, 172], [290, 70], [140, 190]]
 };
+// ---------- Помехи на камерах при переходах ----------
+const MOVE_DELAY = 1.0, GLITCH_T = 1.0;
+function glitch(loc) {
+  if (!loc || !CAMBG[loc]) return;
+  if (G.cams && G.cam === loc && !(G.glitch[loc] > 0)) SFX.static();
+  G.glitch[loc] = GLITCH_T;
+}
+// переход с задержкой: сначала помехи в камере назначения, потом персонаж там, помехи в камере, откуда ушёл
+function moveLater(who, from, to, apply) { G.pending.push({ who, from, to, t: MOVE_DELAY, apply }); glitch(to); }
+const isPending = who => G.pending.some(m => m.who === who);
+function updatePending(dt) {
+  for (const k in G.glitch) { G.glitch[k] -= dt; if (G.glitch[k] <= 0) delete G.glitch[k]; }
+  const due = []; G.pending = G.pending.filter(m => { m.t -= dt; if (m.t <= 0) { due.push(m); return false; } return true; });
+  for (const m of due) { m.apply(); glitch(m.from); }
+}
+// мгновенный уход (персонажа отогнали): помехи в обеих камерах сразу
+function moveNow(from, to) { glitch(from); glitch(to); }
 const roll = lv => lv > 0 && irnd(1, 20) <= lv;
 
 function newNight(spec) {
@@ -973,7 +991,7 @@ function newNight(spec) {
     sp: { st: 'idle', acc: 0, t: 0, lightT: 0, darkT: 0 },
     go: { st: 'idle', acc: 0, t: 0, side: null },
     th: null, thiefT: null, hand: { charge: 100, cd: 0 }, noiseLog: [], lure: null,
-    six: null, policeT: null, flick: 0
+    six: null, policeT: null, flick: 0, glitch: {}, pending: []
   };
   if (spec.mode === 'normal' && n >= 1 && n <= 6) {
     const ids = [2 * n - 1, 2 * n].filter(i => !S.notes[i - 1]);
@@ -1020,14 +1038,14 @@ function changeBattery() {
 function shock() {
   if (G.cams || G.view !== 'back' || G.turn || G.powerOut || G.shockCD > 0) return;
   G.power = Math.max(0, G.power - 5.5); G.shockCD = 1.4; G.shockFx = 0.35; SFX.zap();
-  if (G.ka.loc === 'BV') { G.ka.loc = 'V3'; G.ka.ventT = 0; SFX.crawl(0.6, 0.3); }
+  if (G.ka.loc === 'BV') { moveNow('BV', 'V3'); G.ka.loc = 'V3'; G.ka.ventT = 0; SFX.crawl(0.6, 0.3); }
   if (G.th && G.th.st === 'door' && G.th.loc === 'BV') thiefCorrect();
 }
 function handShock() {
   const h = G.hand;
   if (h.cd > 0 || h.charge < 3) { SFX.click2(); return; }
   h.charge -= 3; h.cd = 10; SFX.handzap(); G.shockFx = 0.25;
-  if (G.th && G.th.st === 'office') { thiefTo('2B'); G.th.acc = 0; SFX.step(0.5, 0); }
+  if (G.th && G.th.st === 'office') { glitch('2B'); thiefTo('2B'); G.th.acc = 0; SFX.step(0.5, 0); }
 }
 function turn(dir) {
   if (G.cams || G.turn || G.dead) return;
@@ -1086,13 +1104,17 @@ function thiefTo(loc) {
 function thiefSound(loc) { if (loc[0] === 'V' || loc === 'LV' || loc === 'BV') SFX.crawl(LOCVOL[loc], LOCPAN[loc]); else SFX.step(LOCVOL[loc], LOCPAN[loc]); }
 function thiefStep() {
   const th = G.th;
-  if (!th.path) { if (th.loc === '2B') { th.path = pick(THIEF_PATHS); th.idx = 0; } else { th.loc = '2B'; thiefSound('2B'); return; } }
+  if (!th.path) { if (th.loc === '2B') { th.path = pick(THIEF_PATHS); th.idx = 0; } else { moveNow(th.loc, '2B'); th.loc = '2B'; thiefSound('2B'); return; } }
   const next = th.path[th.idx + 1];
   if (!next) { th.path = null; return; }
-  if (next === 'LV' && G.ventClosed) { thiefTo('2B'); th.path = null; SFX.crawl(0.5, -0.7); return; }
-  th.idx++; th.loc = next; thiefSound(next);
-  if (DOORS.includes(next)) { th.st = 'door'; th.doorT = 0; th.flashT = 0; th.waitT = 0; }
-  if (th.idx >= th.path.length - 1 && !DOORS.includes(next)) th.path = null;
+  if (next === 'LV' && G.ventClosed) { moveNow(th.loc, '2B'); thiefTo('2B'); th.path = null; SFX.crawl(0.5, -0.7); return; }
+  const from = th.loc, path = th.path;
+  moveLater('th', from, next, () => {
+    if (G.th !== th || th.st !== 'roam' || th.loc !== from || th.path !== path) return;
+    th.idx++; th.loc = next; thiefSound(next);
+    if (DOORS.includes(next)) { th.st = 'door'; th.doorT = 0; th.flashT = 0; th.waitT = 0; }
+    if (th.idx >= th.path.length - 1 && !DOORS.includes(next)) th.path = null;
+  });
 }
 function thiefCorrect() {
   const th = G.th; th.st = 'office'; th.loc = 'O'; th.officeT = 0;
@@ -1101,12 +1123,12 @@ function thiefCorrect() {
   SFX.sting();
 }
 function updateThief(dt, hr) {
-  if (G.thiefT !== null) { G.thiefT -= dt; if (G.thiefT <= 0) { G.thiefT = null; SFX.slam(); G.th = { loc: '2B', path: null, idx: 0, acc: 0, st: 'roam', doorT: 0, flashT: 0, waitT: 0, officeT: 0 }; } }
+  if (G.thiefT !== null) { G.thiefT -= dt; if (G.thiefT <= 0) { G.thiefT = null; SFX.slam(); glitch('2B'); G.th = { loc: '2B', path: null, idx: 0, acc: 0, st: 'roam', doorT: 0, flashT: 0, waitT: 0, officeT: 0 }; } }
   const th = G.th; if (!th) return;
-  if (G.lure) { G.lure.t -= dt; if (G.lure.t <= 0) { if (th.st !== 'office') { thiefTo(G.lure.cam); thiefSound(G.lure.cam); } G.lure = null; } }
+  if (G.lure) { if (G.lure.t === 1.2) glitch(G.lure.cam); G.lure.t -= dt; if (G.lure.t <= 0) { if (th.st !== 'office') { G.pending = G.pending.filter(m => m.who !== 'th'); moveNow(th.loc, G.lure.cam); thiefTo(G.lure.cam); thiefSound(G.lure.cam); } G.lure = null; } }
   if (th.st === 'roam') {
     th.acc += dt; const iv = 3.6 - 0.15 * hr;
-    if (th.acc >= iv) { th.acc -= iv; if (Math.random() < 0.55 + 0.08 * hr) thiefStep(); }
+    if (th.acc >= iv) { th.acc -= iv; if (!isPending('th') && Math.random() < 0.55 + 0.08 * hr) thiefStep(); }
   } else if (th.st === 'door') {
     if (th.loc === 'F') {
       if (flashOnDoor()) { th.flashT += dt; if (th.flashT >= 1.4) thiefCorrect(); }
@@ -1176,6 +1198,7 @@ function updateNight(dt) {
   }
   // звонки
   updateCall(G.call, dt); updateCall(G.police, dt);
+  updatePending(dt);
   if (G.powerOut) return; // без энергии все замирают, кроме Скони у двери
   if (G.mode === 'secret') { updateThief(dt, hr); return; }
   updateAnim(dt, hr);
@@ -1205,20 +1228,20 @@ function updateAnim(dt, hr) {
   // --- Скони ---
   const sc = G.sc;
   if (lv.scony > 0 && sc.loc !== 'R') {
-    sc.acc += dt; if (sc.acc >= 4.97) { sc.acc -= 4.97; if (roll(lv.scony + hr)) { const p = PATHS.scony; sc.loc = p[p.indexOf(sc.loc) + 1]; SFX.step(LOCVOL[sc.loc], LOCPAN[sc.loc]); sc.doorT = 0; sc.darkT = 0; } }
+    sc.acc += dt; if (sc.acc >= 4.97) { sc.acc -= 4.97; if (!isPending('sc') && roll(lv.scony + hr)) { const p = PATHS.scony, from = sc.loc, to = p[p.indexOf(from) + 1]; moveLater('sc', from, to, () => { sc.loc = to; SFX.step(LOCVOL[to], LOCPAN[to]); sc.doorT = 0; sc.darkT = 0; }); } }
   }
   if (sc.loc === 'R') {
     if (G.flashing && G.view === 'right' && !G.turn) { kill('scony', 'scony-flash'); return; }
     if (G.light) { sc.doorT += dt; sc.darkT = 0; if (sc.doorT >= Math.max(10, 15 - 0.25 * lv.scony)) { kill('scony', 'scony-right'); return; } }
-    else { sc.darkT += dt; if (sc.darkT >= G.need) { sc.loc = '2C'; sc.doorT = 0; sc.darkT = 0; sc.acc = 0; SFX.step(0.35, 0.6); } }
+    else { sc.darkT += dt; if (sc.darkT >= G.need) { moveNow('R', '2C'); sc.loc = '2C'; sc.doorT = 0; sc.darkT = 0; sc.acc = 0; SFX.step(0.35, 0.6); } }
   }
   // --- Эмори ---
   const em = G.em;
   if (lv.emoris > 0 && em.loc !== 'F') {
-    em.acc += dt; if (em.acc >= 5.3) { em.acc -= 5.3; if (roll(lv.emoris)) { const p = PATHS.emoris; em.loc = p[p.indexOf(em.loc) + 1]; SFX.drum(LOCVOL[em.loc], LOCPAN[em.loc]); em.doorT = 0; em.flashT = 0; } }
+    em.acc += dt; if (em.acc >= 5.3) { em.acc -= 5.3; if (!isPending('em') && roll(lv.emoris)) { const p = PATHS.emoris, from = em.loc, to = p[p.indexOf(from) + 1]; moveLater('em', from, to, () => { em.loc = to; SFX.drum(LOCVOL[to], LOCPAN[to]); em.doorT = 0; em.flashT = 0; }); } }
   }
   if (em.loc === 'F') {
-    if (flashOnDoor()) { em.flashT += dt; if (em.flashT >= 1.1) { em.loc = '2B'; em.acc = 0; SFX.drum(0.25, 0); } }
+    if (flashOnDoor()) { em.flashT += dt; if (em.flashT >= 1.1) { moveNow('F', '2B'); em.loc = '2B'; em.acc = 0; SFX.drum(0.25, 0); } }
     else { em.doorT += dt; if (em.doorT >= Math.max(5, 11 - 0.25 * lv.emoris)) { kill('emoris', 'emoris-front'); return; } }
   }
   // --- Кайджи ---
@@ -1227,18 +1250,21 @@ function updateAnim(dt, hr) {
     ka.acc += dt;
     if (ka.acc >= 4.6) {
       ka.acc -= 4.6;
-      if (roll(lv.kaiji)) {
+      if (!isPending('ka') && roll(lv.kaiji)) {
         if (ka.loc === '1') ka.path = Math.random() < 0.5 ? PATHS.kaijiL : PATHS.kaijiB;
-        ka.loc = ka.path[ka.path.indexOf(ka.loc) + 1];
-        if (ka.loc === 'LV' || ka.loc === 'BV') { SFX.laugh(1, LOCPAN[ka.loc]); ka.ventT = 0; ka.closedT = 0; ka.laughT = 1.6; }
-        else if (ka.loc[0] === 'V') SFX.crawl(LOCVOL[ka.loc], LOCPAN[ka.loc]);
-        else SFX.step(LOCVOL[ka.loc] * 0.7, LOCPAN[ka.loc]);
+        const from = ka.loc, to = ka.path[ka.path.indexOf(from) + 1];
+        moveLater('ka', from, to, () => {
+          ka.loc = to;
+          if (to === 'LV' || to === 'BV') { SFX.laugh(1, LOCPAN[to]); ka.ventT = 0; ka.closedT = 0; ka.laughT = 1.6; }
+          else if (to[0] === 'V') SFX.crawl(LOCVOL[to], LOCPAN[to]);
+          else SFX.step(LOCVOL[to] * 0.7, LOCPAN[to]);
+        });
       }
     }
   }
   if (ka.loc === 'LV' || ka.loc === 'BV') {
     ka.laughT -= dt; if (ka.laughT <= 0) { ka.laughT = 99; SFX.laugh(0.6, LOCPAN[ka.loc]); }
-    if (ka.loc === 'LV' && G.ventClosed) { ka.closedT += dt; if (ka.closedT >= 0.5) { ka.loc = 'V1'; ka.acc = 0; SFX.crawl(0.4, -0.6); } }
+    if (ka.loc === 'LV' && G.ventClosed) { ka.closedT += dt; if (ka.closedT >= 0.5) { moveNow('LV', 'V1'); ka.loc = 'V1'; ka.acc = 0; SFX.crawl(0.4, -0.6); } }
     else { ka.ventT += dt; if (ka.ventT >= 3.2) { kill('kaiji', ka.loc === 'LV' ? 'kaiji-vent' : 'kaiji-back'); return; } }
   }
   // --- Спайм ---
@@ -1251,11 +1277,11 @@ function updateAnim(dt, hr) {
   } else if (sp.st === 'cd') { sp.t -= dt; if (sp.t <= 0) sp.st = 'idle'; }
   // --- Голди ---
   const go = G.go;
-  if (go.st === 'idle' && lv.goldie > 0) { go.acc += dt; if (go.acc >= GOLDIE_INTERVAL) { go.acc -= GOLDIE_INTERVAL; if (roll(lv.goldie)) { go.st = 'ball'; go.side = Math.random() < 0.5 ? 'front' : 'right'; go.t = 0; SFX.ball(); } } }
+  if (go.st === 'idle' && lv.goldie > 0) { go.acc += dt; if (go.acc >= GOLDIE_INTERVAL) { go.acc -= GOLDIE_INTERVAL; if (roll(lv.goldie)) { go.st = 'ball'; go.side = Math.random() < 0.5 ? 'front' : 'right'; go.t = 0; SFX.ball(); moveNow('3A', go.side === 'front' ? '4' : '6'); } } }
   else if (go.st === 'ball') { go.t += dt; if (go.t >= Math.max(3, 5.5 - 0.12 * lv.goldie)) { kill('goldie', 'goldie-ball'); return; } }
   else if (go.st === 'cd') { go.t -= dt; if (go.t <= 0) go.st = 'idle'; }
 }
-function repelGoldie() { const go = G.go; go.st = 'cd'; go.t = Math.max(5, 12 - 0.3 * G.lv.goldie); go.acc = 0; SFX.ballPick(); SFX.step(0.4, go.side === 'right' ? 0.7 : 0); }
+function repelGoldie() { const go = G.go; moveNow(go.side === 'front' ? '4' : '6', '3A'); go.st = 'cd'; go.t = Math.max(5, 12 - 0.3 * G.lv.goldie); go.acc = 0; SFX.ballPick(); SFX.step(0.4, go.side === 'right' ? 0.7 : 0); }
 function goldieLoc() { return G.go.st === 'ball' ? (G.go.side === 'front' ? '4' : '6') : '3A'; }
 // ================= ОТРИСОВКА НОЧИ =================
 const [VB1, VX1] = mk(W, H), [VB2, VX2] = mk(W, H), [OV, OX] = mk(W, H);
@@ -1383,6 +1409,7 @@ function drawCams() {
     if (cam === '3B') { spr(ctx, 'spime_body', 96, 176, 3.5); spr(ctx, 'scony_body', 42, 200, 3.5); spr(ctx, 'emoris_body', 108, 208, 3.5); spr(ctx, 'kaiji_body', 164, 216, 3.5); }
   }
   for (const o of camOccupants(cam)) spr(ctx, o.n, o.x, o.y, o.sc, 'n', o.flip);
+  if (G.glitch[cam] > 0) drawGlitch(G.glitch[cam] / GLITCH_T);
   // вентиляции темнее
   if (cam[0] === 'V') { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H); }
   // виньетка
@@ -1399,6 +1426,21 @@ function drawCams() {
   text(clockStr(), W - 8, 8, '#e8e8ee', { align: 'right' });
   text(tr('power') + ' ' + Math.ceil(G.power) + '%', W - 8, 20, powerCol(), { align: 'right' });
   drawMap();
+}
+// пиксельные помехи: блочные полосы и сдвиг строк (без зерна)
+function drawGlitch(k) {
+  const a = Math.min(1, 0.55 + k * 0.6);
+  // сдвиг горизонтальных полос картинки
+  for (let i = 0; i < 6; i++) { const y = irnd(0, H - 12), h = irnd(4, 14), dx = irnd(-24, 24); ctx.drawImage(cv, 0, y, W, h, dx, y, W, h); }
+  ctx.fillStyle = 'rgba(10,10,14,' + (a * 0.75).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H);
+  const cols = ['#3a3a44', '#55555f', '#22222a', '#6a6a76', '#15151a'];
+  for (let y = 0; y < H; y += 4) {
+    if (Math.random() > 0.35 + k * 0.4) continue;
+    let x = -irnd(0, 16);
+    while (x < W) { const w = irnd(4, 28); ctx.fillStyle = pick(cols); ctx.globalAlpha = a; ctx.fillRect(x, y, w, 4); x += w + irnd(0, 12); }
+  }
+  ctx.globalAlpha = 1;
+  const by = Math.floor((performance.now() / 4) % (H + 40)) - 20; ctx.fillStyle = 'rgba(200,200,210,0.12)'; ctx.fillRect(0, by, W, 12);
 }
 function powerCol() { return G.power > 30 ? '#9ad08a' : G.power > 12 ? '#e8c050' : '#e05050'; }
 function mapBtn(r, label, on, col) {
@@ -1440,7 +1482,7 @@ function camsClick(x, y) {
   if (G.mode === 'secret' && inR(x, y, NOISE)) { noiseLure(); return true; }
   if (G.camTab === 'vents' && inR(x, y, DAMP)) { toggleVent(); return true; }
   const set = G.camTab === 'rooms' ? ROOM_BTN : VENT_BTN;
-  for (const k in set) { const r = set[k]; if (inR(x, y, [MAPX + r[0], MAPY + r[1], r[2], r[3]])) { if (G.cam !== k) { G.cam = k; G.camFlash = 0.15; SFX.camSwitch(); } return true; } }
+  for (const k in set) { const r = set[k]; if (inR(x, y, [MAPX + r[0], MAPY + r[1], r[2], r[3]])) { if (G.cam !== k) { G.cam = k; G.camFlash = 0.15; SFX.camSwitch(); if (G.glitch[k] > 0) SFX.static(); } return true; } }
   return false;
 }
 // ---------- HUD офиса ----------
