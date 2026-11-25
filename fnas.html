@@ -952,7 +952,7 @@ const NOTE_SPOTS = {
   back: [[30, 110], [60, 192], [252, 172], [290, 70], [140, 190]]
 };
 // ---------- Помехи на камерах при переходах ----------
-const MOVE_DELAY = 1.0, GLITCH_T = 1.0;
+const MOVE_DELAY = 0.4, GLITCH_T = 0.4;
 function glitch(loc) {
   if (!loc || !CAMBG[loc]) return;
   if (G.cams && G.cam === loc && !(G.glitch[loc] > 0)) SFX.static();
