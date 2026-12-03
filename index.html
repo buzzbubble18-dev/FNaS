@@ -255,6 +255,24 @@ details[open] .chev{transform:rotate(90deg)}
 (function(){
 'use strict';
 
+/* ---------- Автообновление: запуск свежей версии из кэша ---------- */
+const APP_VERSION = 2;
+const UPDATE_URL = 'https://raw.githubusercontent.com/buzzbubble18-dev/FNaS/refs/heads/claude/mobile-budget-tracker-pwa-dsrm4a/index.html';
+const CODE_KEY = 'monthly-budget-tracker-code';
+function readCode(){
+  try { const c = JSON.parse(localStorage.getItem(CODE_KEY)); if (c && c.v > 0 && typeof c.html === 'string') return c; } catch(e){}
+  return null;
+}
+const cachedCode = location.hash === '#safe' ? null : readCode();
+if (cachedCode && cachedCode.v > APP_VERSION) {
+  // В хранилище есть более новая версия приложения — запускаем её вместо этой
+  document.documentElement.style.visibility = 'hidden';
+  const go = () => { document.open(); document.write(cachedCode.html); document.close(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, {once:true}); else go();
+  return;
+}
+if (cachedCode && cachedCode.v < APP_VERSION) { try { localStorage.removeItem(CODE_KEY); } catch(e){} }
+
 /* ---------- Константы и утилиты ---------- */
 const KEY = 'monthly-budget-tracker-v1';
 const CATS = [
@@ -487,6 +505,10 @@ function buildSchema(){
   <div class="card">
     <button class="btn red full" data-act="clear-month">Удалить траты этого месяца</button>
     <button class="btn red full" data-act="reset-all">Сбросить всё к начальным</button>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px"><span class="lbl">Версия приложения</span><span class="sub">${APP_VERSION}</span></div>
+    <button class="btn ghost full" data-act="check-update">🔄 Проверить обновления</button>
   </div>`;
 
   $('#schema').innerHTML = h;
@@ -650,6 +672,7 @@ document.addEventListener('click', async e => {
       restore(txt); break;
     }
     case 'pick-file': $('#fileIn').click(); break;
+    case 'check-update': toast('Проверяю обновления…'); checkUpdate(true); break;
   }
 });
 
@@ -731,8 +754,33 @@ window.addEventListener('resize', updateQH);
   } catch(e){}
 })();
 
+/* ---------- Автообновление: проверка новой версии на GitHub ---------- */
+let lastCheck = 0;
+async function checkUpdate(manual){
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(UPDATE_URL + '?t=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const html = await r.text();
+    const m = html.match(/const APP_VERSION = (\d+);/);
+    const v = m ? Number(m[1]) : 0;
+    if (!v || !/^<!DOCTYPE html>/i.test(html.trim()) || !html.includes('</html>')) throw new Error('bad file');
+    if (v > APP_VERSION) {
+      try { localStorage.setItem(CODE_KEY, JSON.stringify({v, html})); }
+      catch(e){ if (manual) toast('Не хватает места для обновления'); return; }
+      toast(`Новая версия ${v} загружена`, 'Обновить', () => location.reload());
+    } else if (manual) toast('У вас последняя версия ✓');
+  } catch(e) {
+    if (manual) toast('Не удалось проверить — нет интернета?');
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - lastCheck > 10*60*1000) checkUpdate(false);
+});
+
 /* ---------- Старт ---------- */
 setTab('home');
+setTimeout(() => checkUpdate(false), 1500);
 })();
 </script>
 </body>
