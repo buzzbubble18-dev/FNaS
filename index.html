@@ -101,6 +101,11 @@ details[open] .chev{transform:rotate(90deg)}
 .qcats{display:flex;gap:6px;margin-bottom:8px}
 .qcat{flex:1;min-height:46px;border-radius:12px;border:2px solid transparent;background:var(--card2);color:var(--text2);font-size:13px;font-weight:600;padding:4px 4px;line-height:1.15;transition:all .15s}
 .qcat .q1{display:block;font-size:16px}
+.qmode{margin-bottom:8px}
+.qmode button{height:30px;font-size:14px}
+.qmode button.on.inc{background:var(--green);color:#000}
+.amt.plus{color:var(--green)}
+.incnote{font-size:12px;color:var(--green);font-weight:600;margin-top:2px}
 .qcat.on{border-color:var(--c);color:#fff;background:color-mix(in srgb,var(--c) 26%,var(--card2))}
 .qrow{display:flex;gap:8px;margin-bottom:8px}
 .inp{width:100%;height:48px;border-radius:12px;border:none;background:var(--card2);color:#fff;font-size:17px;padding:0 14px;outline:none;-webkit-appearance:none;appearance:none}
@@ -199,6 +204,10 @@ details[open] .chev{transform:rotate(90deg)}
 <!-- Панель быстрого списания -->
 <div class="quick" id="quick">
   <div class="wrap">
+    <div class="seg qmode" id="qmode">
+      <button class="on" data-mode="spend">− Трата</button>
+      <button data-mode="income">+ Доход</button>
+    </div>
     <div class="qcats" id="qcats"></div>
     <div class="qrow">
       <input class="inp amt-in" id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="Сумма" enterkeyhint="done">
@@ -256,7 +265,7 @@ details[open] .chev{transform:rotate(90deg)}
 'use strict';
 
 /* ---------- Автообновление: запуск свежей версии из кэша ---------- */
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const UPDATE_URL = 'https://raw.githubusercontent.com/buzzbubble18-dev/FNaS/refs/heads/claude/mobile-budget-tracker-pwa-dsrm4a/index.html';
 const CODE_KEY = 'monthly-budget-tracker-code';
 function readCode(){
@@ -281,6 +290,8 @@ const CATS = [
   {key:'self',  name:'Порадовать себя',short:'Себе',     emoji:'🎁', color:'#FF9F0A'}
 ];
 const CATMAP = Object.fromEntries(CATS.map(c=>[c.key,c]));
+const DESTS = [{key:'piggy', name:'В копилку', emoji:'🐷', color:'#30D158'}].concat(CATS);
+const DESTMAP = Object.fromEntries(DESTS.map(c=>[c.key,c]));
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MSHORT = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const CURRENCIES = ['₸','₽','$','€','£','сом'];
@@ -313,7 +324,7 @@ function defaults(){
     v:1, currency:'₸', budget:20000,
     fixed:[{id:uid(), name:'Claude Pro', amount:10000}],
     limits:{daily:5000, fun:2500, self:1500},
-    expenses:[], lastCat:'daily'
+    expenses:[], incomes:[], lastCat:'daily', lastDest:'piggy'
   };
 }
 function normalize(r){
@@ -328,7 +339,11 @@ function normalize(r){
     expenses: Array.isArray(r.expenses) ? r.expenses
       .filter(e => e && CATMAP[e.cat] && nonneg(e.amount) > 0)
       .map(e => ({id:String(e.id||uid()), cat:e.cat, amount:nonneg(e.amount), note:String(e.note||'').slice(0,80), ts:Number(e.ts)||Date.now()})) : [],
-    lastCat: CATMAP[r.lastCat] ? r.lastCat : 'daily'
+    incomes: Array.isArray(r.incomes) ? r.incomes
+      .filter(e => e && DESTMAP[e.to] && nonneg(e.amount) > 0)
+      .map(e => ({id:String(e.id||uid()), to:e.to, amount:nonneg(e.amount), note:String(e.note||'').slice(0,80), ts:Number(e.ts)||Date.now()})) : [],
+    lastCat: CATMAP[r.lastCat] ? r.lastCat : 'daily',
+    lastDest: DESTMAP[r.lastDest] ? r.lastDest : 'piggy'
   };
 }
 function load(){
@@ -351,7 +366,16 @@ function calc(){
   const spent = {}; CATS.forEach(c => spent[c.key] = 0);
   month.forEach(e => spent[e.cat] = round2(spent[e.cat] + e.amount));
   const totalSpent = round2(CATS.reduce((a,c)=>a+spent[c.key], 0));
-  return {fixedSum, limitsSum, afterFixed, piggy, month, spent, totalSpent, free: round2(limitsSum - totalSpent)};
+  // Доходы этого месяца: добавляются к лимиту выбранной категории или в копилку
+  const incMonth = S.incomes.filter(e => mkey(e.ts) === cur);
+  const inc = {}; DESTS.forEach(d => inc[d.key] = 0);
+  incMonth.forEach(e => inc[e.to] = round2(inc[e.to] + e.amount));
+  const incTotal = round2(DESTS.reduce((a,d)=>a+inc[d.key], 0));
+  const lim = {}; CATS.forEach(c => lim[c.key] = round2(S.limits[c.key] + inc[c.key]));
+  const limNow = round2(CATS.reduce((a,c)=>a+lim[c.key], 0));
+  const feed = month.map(e => ({...e, kind:'exp'})).concat(incMonth.map(e => ({...e, kind:'inc'}))).sort((a,b)=>b.ts-a.ts);
+  return {fixedSum, limitsSum, afterFixed, piggy, piggyNow: round2(piggy + inc.piggy), month, spent, totalSpent,
+    inc, incTotal, lim, limNow, feed, free: round2(limNow - totalSpent)};
 }
 
 /* ---------- Главный экран ---------- */
@@ -367,17 +391,17 @@ function renderHome(){
     h += `<div class="warn">⚠️ Схема превышает бюджет на <b>${fmt(-c.piggy)}</b>. Уменьшите лимиты категорий или обязательные траты во вкладке «Схема».</div>`;
   }
 
-  const pctSpent = c.limitsSum > 0 ? Math.min(100, c.totalSpent / c.limitsSum * 100) : (c.totalSpent > 0 ? 100 : 0);
+  const pctSpent = c.limNow > 0 ? Math.min(100, c.totalSpent / c.limNow * 100) : (c.totalSpent > 0 ? 100 : 0);
   h += `<div class="card">
     <div class="lbl">Свободно на тратах</div>
     <div class="big ${c.free < 0 ? 'neg' : ''}">${fmt(c.free)}</div>
-    <div class="sub">Потрачено ${fmt(c.totalSpent)} из ${fmt(c.limitsSum)}</div>
+    <div class="sub">Потрачено ${fmt(c.totalSpent)} из ${fmt(c.limNow)}</div>
     <div class="bar"><i style="width:${pctSpent}%;background:${c.free < 0 ? 'var(--red)' : 'linear-gradient(90deg,#0A84FF,#BF5AF2,#FF9F0A)'}"></i></div>
   </div>`;
 
   h += `<div class="grid2">
-    <div class="card piggy"><div class="lbl">🐷 В копилку</div><div class="mid ${c.piggy < 0 ? 'neg' : ''}">${fmt(c.piggy)}</div></div>
-    <div class="card"><div class="lbl">💼 Бюджет</div><div class="mid">${fmt(S.budget)}</div></div>
+    <div class="card piggy"><div class="lbl">🐷 В копилку</div><div class="mid ${c.piggyNow < 0 ? 'neg' : ''}">${fmt(c.piggyNow)}</div>${c.inc.piggy ? `<div class="incnote">+${fmt(c.inc.piggy)} доход</div>` : ''}</div>
+    <div class="card"><div class="lbl">💼 Бюджет</div><div class="mid">${fmt(S.budget + c.incTotal)}</div>${c.incTotal ? `<div class="incnote">+${fmt(c.incTotal)} доход</div>` : ''}</div>
   </div>`;
 
   h += `<details class="card" id="fixedDet" ${fixedOpen ? 'open' : ''}>
@@ -390,7 +414,7 @@ function renderHome(){
 
   h += `<div class="sect"><span>Категории</span><span class="hint">нажмите, чтобы выбрать</span></div>`;
   h += CATS.map(cat => {
-    const lim = S.limits[cat.key], sp = c.spent[cat.key], left = round2(lim - sp);
+    const lim = c.lim[cat.key], sp = c.spent[cat.key], left = round2(lim - sp), plus = c.inc[cat.key];
     const pct = lim > 0 ? Math.min(100, sp / lim * 100) : (sp > 0 ? 100 : 0);
     return `<div class="card cat ${S.lastCat === cat.key ? 'sel' : ''}" style="--c:${cat.color}" data-cat="${cat.key}">
       <div class="row">
@@ -398,16 +422,25 @@ function renderHome(){
         <div class="left ${left < 0 ? 'neg' : ''}">${fmt(left)}</div>
       </div>
       <div class="bar"><i style="width:${pct}%;background:${left < 0 ? 'var(--red)' : 'var(--c)'}"></i></div>
-      <div class="row sub"><span>${left < 0 ? 'Перерасход ' + fmt(-left) : 'Потрачено ' + fmt(sp)}</span><span>Лимит ${fmt(lim)}</span></div>
+      <div class="row sub"><span>${left < 0 ? 'Перерасход ' + fmt(-left) : 'Потрачено ' + fmt(sp)}</span><span>Лимит ${fmt(lim)}${plus ? ` <b class="pos">(+${fmt(plus)})</b>` : ''}</span></div>
     </div>`;
   }).join('');
 
-  h += `<div class="sect"><span>Последние траты</span><span class="hint">${c.month.length ? c.month.length + ' за месяц' : ''}</span></div>`;
-  if (!c.month.length) {
-    h += `<div class="card"><div class="muted">Пока нет трат в этом месяце. Введите сумму внизу и нажмите «Списать».</div></div>`;
+  h += `<div class="sect"><span>Последние операции</span><span class="hint">${c.feed.length ? c.feed.length + ' за месяц' : ''}</span></div>`;
+  if (!c.feed.length) {
+    h += `<div class="card"><div class="muted">Пока нет операций в этом месяце. Введите сумму внизу и нажмите «Списать».</div></div>`;
   } else {
-    const list = c.month.slice(0, feedLimit);
-    h += `<div class="card feed" style="padding-bottom:${c.month.length > feedLimit ? 0 : 4}px">${list.map(e => {
+    const list = c.feed.slice(0, feedLimit);
+    h += `<div class="card feed" style="padding-bottom:${c.feed.length > feedLimit ? 0 : 4}px">${list.map(e => {
+      if (e.kind === 'inc') {
+        const d = DESTMAP[e.to];
+        return `<div class="exp" style="--c:#30D158">
+          <span class="em">💰</span>
+          <div class="info"><div class="t">${esc(e.note || 'Доход')}</div><div class="s">${d.emoji} ${d.name} · ${when(e.ts)}</div></div>
+          <div class="amt plus">+${fmt(e.amount)}</div>
+          <button class="icon-btn" data-deli="${esc(e.id)}" aria-label="Удалить">✕</button>
+        </div>`;
+      }
       const cat = CATMAP[e.cat];
       return `<div class="exp" style="--c:${cat.color}">
         <span class="em">${cat.emoji}</span>
@@ -415,18 +448,34 @@ function renderHome(){
         <div class="amt">−${fmt(e.amount)}</div>
         <button class="icon-btn" data-del="${esc(e.id)}" aria-label="Удалить">✕</button>
       </div>`;
-    }).join('')}${c.month.length > feedLimit ? `<button class="more" data-act="more">Показать ещё (${c.month.length - feedLimit})</button>` : ''}</div>`;
+    }).join('')}${c.feed.length > feedLimit ? `<button class="more" data-act="more">Показать ещё (${c.feed.length - feedLimit})</button>` : ''}</div>`;
   }
 
   $('#home').innerHTML = h;
   renderQuick();
 }
 
+let mode = 'spend';
 function renderQuick(){
-  $('#qcats').innerHTML = CATS.map(cat =>
-    `<button class="qcat ${S.lastCat === cat.key ? 'on' : ''}" style="--c:${cat.color}" data-qcat="${cat.key}"><span class="q1">${cat.emoji}</span>${cat.name}</button>`
-  ).join('');
-  $('#amt').placeholder = 'Сумма, ' + S.currency;
+  const inc = mode === 'income';
+  document.querySelectorAll('#qmode button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+    b.classList.toggle('inc', b.dataset.mode === 'income');
+  });
+  $('#qcats').innerHTML = inc
+    ? DESTS.map(d => `<button class="qcat ${S.lastDest === d.key ? 'on' : ''}" style="--c:${d.color}" data-qdest="${d.key}"><span class="q1">${d.emoji}</span>${d.key === 'piggy' ? 'Копилка' : d.name}</button>`).join('')
+    : CATS.map(cat => `<button class="qcat ${S.lastCat === cat.key ? 'on' : ''}" style="--c:${cat.color}" data-qcat="${cat.key}"><span class="q1">${cat.emoji}</span>${cat.name}</button>`).join('');
+  $('#amt').placeholder = (inc ? '+ Сумма, ' : 'Сумма, ') + S.currency;
+  $('#note').placeholder = inc ? 'Откуда деньги (необязательно)' : 'Заметка (необязательно)';
+  const btn = $('#spendBtn');
+  btn.textContent = inc ? 'Добавить' : 'Списать';
+  btn.classList.toggle('green', inc);
+}
+function setMode(m){ mode = m === 'income' ? 'income' : 'spend'; renderQuick(); }
+function selectDest(k){
+  if (!DESTMAP[k]) return;
+  S.lastDest = k; save();
+  document.querySelectorAll('.qcat').forEach(b => b.classList.toggle('on', b.dataset.qdest === k));
 }
 
 function selectCat(k){
@@ -434,6 +483,37 @@ function selectCat(k){
   S.lastCat = k; save();
   document.querySelectorAll('.qcat').forEach(b => b.classList.toggle('on', b.dataset.qcat === k));
   document.querySelectorAll('.cat').forEach(b => b.classList.toggle('sel', b.dataset.cat === k));
+}
+
+function submit(){ mode === 'income' ? addIncome() : spend(); }
+
+function addIncome(){
+  const amtEl = $('#amt'), noteEl = $('#note');
+  const a = parseNum(amtEl.value);
+  if (!(a > 0)) {
+    amtEl.classList.remove('shake'); void amtEl.offsetWidth; amtEl.classList.add('shake');
+    amtEl.focus();
+    return;
+  }
+  const d = DESTMAP[S.lastDest] || DESTS[0];
+  S.incomes.push({id:uid(), to:d.key, amount:a, note:noteEl.value.trim().slice(0,80), ts:Date.now()});
+  save();
+  amtEl.value = ''; noteEl.value = '';
+  amtEl.blur(); noteEl.blur();
+  if (navigator.vibrate) navigator.vibrate(10);
+  setMode('spend');
+  renderHome();
+  toast(`+${fmt(a)} → ${d.key === 'piggy' ? 'в копилку' : '«' + d.name + '»'}`);
+}
+
+function removeIncome(id){
+  const i = S.incomes.findIndex(e => e.id === id);
+  if (i < 0) return;
+  const [e] = S.incomes.splice(i, 1);
+  save(); renderHome();
+  toast(`Доход ${fmt(e.amount)} удалён`, 'Отменить', () => {
+    S.incomes.push(e); save(); renderHome();
+  });
 }
 
 function spend(){
@@ -451,7 +531,7 @@ function spend(){
   amtEl.blur(); noteEl.blur();
   if (navigator.vibrate) navigator.vibrate(10);
   renderHome();
-  const left = round2(S.limits[cat.key] - calc().spent[cat.key]);
+  const cc = calc(), left = round2(cc.lim[cat.key] - cc.spent[cat.key]);
   toast(`−${fmt(a)} · ${cat.name}` + (left < 0 ? ` · перерасход ${fmt(-left)}` : ` · осталось ${fmt(left)}`));
 }
 
@@ -503,7 +583,7 @@ function buildSchema(){
 
   h += `<div class="sect"><span>Данные</span></div>
   <div class="card">
-    <button class="btn red full" data-act="clear-month">Удалить траты этого месяца</button>
+    <button class="btn red full" data-act="clear-month">Удалить операции этого месяца</button>
     <button class="btn red full" data-act="reset-all">Сбросить всё к начальным</button>
   </div>
   <div class="card">
@@ -609,9 +689,12 @@ document.addEventListener('click', async e => {
   if (d.tab) return setTab(d.tab);
   if (d.open) return openSheet(d.open);
   if ('close' in d) return closeSheets();
+  if (d.mode) return setMode(d.mode);
+  if (d.qdest) return selectDest(d.qdest);
   if (d.qcat) return selectCat(d.qcat);
   if (d.cat) return selectCat(d.cat);
   if (d.del) return removeExpense(d.del);
+  if (d.deli) return removeIncome(d.deli);
   if (d.fxDel) {
     const f = S.fixed.find(x => x.id === d.fxDel);
     if (f && (f.amount === 0 && !f.name || confirm(`Удалить «${f.name || 'платёж'}»?`))) {
@@ -632,10 +715,12 @@ document.addEventListener('click', async e => {
     }
     case 'clear-month': {
       const cur = mkey(Date.now());
-      const n = S.expenses.filter(x => mkey(x.ts) === cur).length;
-      if (!n) { toast('В этом месяце трат нет'); break; }
-      if (confirm(`Удалить все траты этого месяца (${n} шт.)?`)) {
-        S.expenses = S.expenses.filter(x => mkey(x.ts) !== cur); save(); renderHome(); toast('Траты месяца удалены');
+      const n = S.expenses.filter(x => mkey(x.ts) === cur).length + S.incomes.filter(x => mkey(x.ts) === cur).length;
+      if (!n) { toast('В этом месяце операций нет'); break; }
+      if (confirm(`Удалить все траты и доходы этого месяца (${n} шт.)?`)) {
+        S.expenses = S.expenses.filter(x => mkey(x.ts) !== cur);
+        S.incomes = S.incomes.filter(x => mkey(x.ts) !== cur);
+        save(); renderHome(); toast('Операции месяца удалены');
       }
       break;
     }
@@ -709,12 +794,12 @@ $('#schema').addEventListener('input', e => {
 document.addEventListener('toggle', e => { if (e.target.id === 'fixedDet') fixedOpen = e.target.open; }, true);
 
 // Быстрое списание
-$('#spendBtn').addEventListener('click', spend);
+$('#spendBtn').addEventListener('click', submit);
 $('#amt').addEventListener('input', e => {
   const clean = e.target.value.replace(/[^\d.,\s]/g, '');
   if (clean !== e.target.value) e.target.value = clean;
 });
-['#amt', '#note'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); spend(); } }));
+['#amt', '#note'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }));
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'home') renderHome(); });
